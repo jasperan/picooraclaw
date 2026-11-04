@@ -27,18 +27,12 @@
 		--accent: #f59e0b;
 		--accent-hover: #fbbf24;
 		--accent-soft: rgba(245, 158, 11, 0.14);
-		--accent-ghost: rgba(245, 158, 11, 0.08);
 		--accent-fg: #18181b;
 		--ok: #34d399;
 		--ok-soft: rgba(52, 211, 153, 0.16);
 		--err: #f87171;
 		--err-soft: rgba(248, 113, 113, 0.14);
 		--radius-sm: 8px;
-		--radius: 12px;
-		--radius-lg: 18px;
-		--radius-xl: 28px;
-		--shadow-diff:
-			0 30px 60px -30px rgb(0 0 0 / 0.8), 0 8px 20px -12px rgb(0 0 0 / 0.5);
 		--shadow-inner: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 		--shadow-inner-strong: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 		--font-sans:
@@ -64,18 +58,7 @@
 	}
 
 	:global(body) {
-		background:
-			radial-gradient(
-				1200px circle at 8% -10%,
-				rgba(245, 158, 11, 0.08),
-				transparent 55%
-			),
-			radial-gradient(
-				900px circle at 95% 10%,
-				rgba(59, 130, 246, 0.04),
-				transparent 60%
-			),
-			var(--bg);
+		background: var(--bg);
 		min-height: 100dvh;
 	}
 

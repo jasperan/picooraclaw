@@ -76,7 +76,7 @@
 
 <style>
 	.composer {
-		padding: 14px 20px 18px;
+		padding: 16px 20px 20px;
 		display: flex;
 		justify-content: center;
 	}
@@ -85,26 +85,16 @@
 		position: relative;
 		width: 100%;
 		max-width: 880px;
-		border-radius: var(--radius-xl);
+		border-radius: 12px;
 		border: 1px solid var(--border);
-		background:
-			linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0)),
-			rgba(15, 15, 17, 0.72);
-		backdrop-filter: blur(14px) saturate(140%);
-		-webkit-backdrop-filter: blur(14px) saturate(140%);
-		box-shadow:
-			var(--shadow-diff),
-			var(--shadow-inner-strong);
-		padding: 14px 16px 10px;
-		transition: border-color 0.15s ease, box-shadow 0.15s ease;
+		background: var(--surface);
+		box-shadow: var(--shadow-inner);
+		padding: 12px 14px 8px;
+		transition: border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
 	.shell:focus-within {
 		border-color: var(--border-strong);
-		box-shadow:
-			var(--shadow-diff),
-			var(--shadow-inner-strong),
-			0 0 0 3px var(--accent-ghost);
 	}
 
 	textarea {
@@ -112,7 +102,7 @@
 		min-height: 28px;
 		max-height: 220px;
 		resize: none;
-		padding: 4px 6px;
+		padding: 4px 4px;
 		border: 0;
 		background: transparent;
 		color: var(--fg);
@@ -165,13 +155,15 @@
 		justify-content: center;
 		width: 32px;
 		height: 32px;
-		border-radius: 999px;
+		border-radius: 8px;
 		background: var(--accent);
 		color: var(--accent-fg);
 		border: 0;
 		cursor: pointer;
-		transition: transform 0.12s ease, background 0.15s ease;
-		box-shadow: 0 6px 18px -10px rgba(245, 158, 11, 0.6);
+		box-shadow: var(--shadow-inner-strong);
+		transition:
+			transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+			background 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 	.send:hover:not(:disabled) {
 		background: var(--accent-hover);

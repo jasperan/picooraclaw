@@ -78,9 +78,9 @@
 	.row {
 		display: grid;
 		grid-template-columns: 32px 1fr;
-		gap: 14px;
-		padding: 18px 0;
-		max-width: 860px;
+		gap: 12px;
+		padding: 20px 0;
+		max-width: 880px;
 		width: 100%;
 		margin: 0 auto;
 	}
@@ -144,7 +144,6 @@
 	.author {
 		color: var(--fg);
 		font-weight: 600;
-		letter-spacing: -0.005em;
 	}
 	.time {
 		font-family: var(--font-mono);
@@ -155,13 +154,8 @@
 
 	.tag {
 		font-family: var(--font-mono);
-		font-size: 0.65rem;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--accent);
-		background: var(--accent-soft);
-		padding: 1px 7px;
-		border-radius: 999px;
+		font-size: 0.7rem;
+		color: var(--fg-subtle);
 	}
 
 	.text {
@@ -238,8 +232,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		padding: 8px 12px;
-		border-radius: var(--radius-sm);
+		padding: 8px 10px;
+		border-radius: 8px;
 		background: var(--err-soft);
 		color: var(--err);
 		font-size: 0.85rem;

@@ -29,20 +29,41 @@
 			{#if call.running}
 				<span class="spinner"></span>
 			{:else if call.ok === false}
-				<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6">
-					<circle cx="6" cy="6" r="4.25" />
-					<path d="M6 4v2.5M6 7.75v.25" stroke-linecap="round" />
+				<svg
+					viewBox="0 0 16 16"
+					width="14"
+					height="14"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.5"
+				>
+					<circle cx="8" cy="8" r="5.75" />
+					<path d="M8 5.25v3.5M8 11.1v.25" stroke-linecap="round" />
 				</svg>
 			{:else}
-				<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6">
-					<path d="M2.5 6.5l2.25 2L9.5 4" stroke-linecap="round" stroke-linejoin="round" />
+				<svg
+					viewBox="0 0 16 16"
+					width="14"
+					height="14"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.5"
+				>
+					<path d="M3.5 8.5l3 2.5L12.5 5" stroke-linecap="round" stroke-linejoin="round" />
 				</svg>
 			{/if}
 		</span>
 		<span class="tool-name">{summarize(call)}</span>
 		<span class="chev" data-open={open} aria-hidden="true">
-			<svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6">
-				<path d="M3 3l3.5 2L3 7" stroke-linecap="round" stroke-linejoin="round" />
+			<svg
+				viewBox="0 0 16 16"
+				width="14"
+				height="14"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.5"
+			>
+				<path d="M6 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" />
 			</svg>
 		</span>
 	</button>
@@ -68,14 +89,13 @@
 <style>
 	.tool-card {
 		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
+		border-radius: 8px;
 		background: var(--surface);
 		font-size: 0.85rem;
 		overflow: hidden;
 	}
 	.tool-card[data-status='error'] {
 		border-color: rgba(248, 113, 113, 0.35);
-		background: linear-gradient(90deg, var(--err-soft), transparent 80%);
 	}
 	.tool-card[data-status='done'] {
 		border-color: rgba(52, 211, 153, 0.25);
@@ -87,9 +107,9 @@
 	.summary {
 		width: 100%;
 		display: grid;
-		grid-template-columns: 18px 1fr 16px;
+		grid-template-columns: 16px 1fr 16px;
 		align-items: center;
-		gap: 10px;
+		gap: 8px;
 		padding: 8px 12px;
 		background: transparent;
 		color: inherit;
@@ -108,8 +128,8 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 18px;
-		height: 18px;
+		width: 16px;
+		height: 16px;
 		border-radius: 50%;
 	}
 	.tool-card[data-status='done'] .indicator {
@@ -147,12 +167,12 @@
 	}
 
 	.spinner {
-		width: 10px;
-		height: 10px;
+		width: 12px;
+		height: 12px;
 		border-radius: 50%;
-		border: 2px solid currentColor;
+		border: 1.5px solid currentColor;
 		border-top-color: transparent;
-		animation: spin 0.8s linear infinite;
+		animation: spin 0.9s linear infinite;
 	}
 	@keyframes spin {
 		to {
@@ -170,9 +190,7 @@
 	}
 	.label {
 		font-family: var(--font-mono);
-		font-size: 0.68rem;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		font-size: 0.7rem;
 		color: var(--fg-subtle);
 		display: block;
 		margin-bottom: 4px;

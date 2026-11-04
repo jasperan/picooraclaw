@@ -151,24 +151,33 @@
 								<span class="claw"></span>
 								<span class="claw"></span>
 							</div>
-							<h1>Ready when you are.</h1>
-							<p>
-								Ask picooraclaw anything. Memory is pulled from Oracle AI Vector Search, tool
-								calls stream inline, and every reasoning step is auditable.
-							</p>
+							<h1>No messages yet</h1>
+							<p>Tool calls and memory hits stream here as the agent works.</p>
 							<div class="suggestions">
-								<div class="suggestion">
-									<span class="s-tag">explore</span>
-									<span>Summarize recent memory about “database migrations”</span>
-								</div>
-								<div class="suggestion">
-									<span class="s-tag">analyze</span>
-									<span>Compare today's Oracle ADW usage to last week</span>
-								</div>
-								<div class="suggestion">
-									<span class="s-tag">plan</span>
-									<span>Draft a rollout for the new vector index</span>
-								</div>
+								{#each [
+									'Summarize recent memory about database migrations',
+									"Compare today's Oracle ADW usage to last week",
+									'Draft a rollout for the new vector index'
+								] as prompt (prompt)}
+									<button class="suggestion" onclick={() => handleSend(prompt)}>
+										<span>{prompt}</span>
+										<svg
+											viewBox="0 0 16 16"
+											width="14"
+											height="14"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="1.5"
+											aria-hidden="true"
+										>
+											<path
+												d="M2 8h11M9 4l4 4-4 4"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+											/>
+										</svg>
+									</button>
+								{/each}
 							</div>
 						</div>
 					{:else}
@@ -204,12 +213,11 @@
 	.topbar {
 		display: flex;
 		align-items: center;
-		gap: 14px;
-		padding: 14px 20px;
+		gap: 12px;
+		height: 56px;
+		padding: 0 20px;
 		border-bottom: 1px solid var(--border);
-		background: rgba(9, 9, 11, 0.6);
-		backdrop-filter: blur(14px);
-		-webkit-backdrop-filter: blur(14px);
+		background: var(--bg);
 		position: sticky;
 		top: 0;
 		z-index: 20;
@@ -231,21 +239,19 @@
 	.left {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 12px;
 		font-size: 0.82rem;
 	}
 	.conn-pill {
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		padding: 4px 10px;
+		padding: 3px 9px;
 		border-radius: 999px;
 		background: var(--err-soft);
 		color: var(--err);
 		font-family: var(--font-mono);
 		font-size: 0.7rem;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
 	}
 	.conn-pill[data-ok='true'] {
 		background: var(--ok-soft);
@@ -256,19 +262,6 @@
 		height: 6px;
 		border-radius: 50%;
 		background: currentColor;
-		box-shadow: 0 0 6px currentColor;
-		animation: breathe 2.4s ease-in-out infinite;
-	}
-	@keyframes breathe {
-		0%,
-		100% {
-			opacity: 0.55;
-			transform: scale(1);
-		}
-		50% {
-			opacity: 1;
-			transform: scale(1.2);
-		}
 	}
 	.divider {
 		width: 1px;
@@ -276,10 +269,7 @@
 		background: var(--border);
 	}
 	.session-label {
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
+		font-size: 0.78rem;
 		color: var(--fg-subtle);
 	}
 	.session-id {
@@ -295,14 +285,17 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		padding: 7px 12px;
-		border-radius: 999px;
+		height: 32px;
+		padding: 0 10px;
+		border-radius: 8px;
 		background: transparent;
 		color: var(--fg);
 		border: 1px solid var(--border);
 		cursor: pointer;
 		font-size: 0.85rem;
-		transition: border-color 0.15s ease, background 0.15s ease;
+		transition:
+			border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+			background 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 	.mem-btn:hover {
 		background: var(--surface-2);
@@ -324,17 +317,19 @@
 		min-height: 0;
 	}
 	.feed {
-		padding: 24px 20px 40px;
+		padding: 24px 20px 32px;
+		max-width: 920px;
+		width: 100%;
+		margin: 0 auto;
 		display: flex;
 		flex-direction: column;
 		min-height: 100%;
 	}
 
 	.welcome {
-		margin: auto;
-		max-width: 640px;
+		margin: auto 0;
 		text-align: left;
-		padding: 32px 4px;
+		padding: 32px 0 32px 44px;
 	}
 	.welcome-mark {
 		display: inline-flex;
@@ -360,11 +355,11 @@
 	}
 
 	.welcome h1 {
-		margin: 0 0 12px;
-		font-size: clamp(1.75rem, 3vw, 2.25rem);
+		margin: 0 0 8px;
+		font-size: clamp(1.5rem, 2.4vw, 1.875rem);
 		font-weight: 500;
-		letter-spacing: -0.025em;
-		line-height: 1.15;
+		letter-spacing: -0.01em;
+		line-height: 1.2;
 	}
 	.welcome p {
 		margin: 0 0 24px;
@@ -377,36 +372,34 @@
 		display: grid;
 		grid-template-columns: 1fr;
 		gap: 8px;
-		max-width: 580px;
+		max-width: 560px;
+		margin-top: 24px;
 	}
 	.suggestion {
 		display: flex;
 		align-items: center;
-		gap: 14px;
+		justify-content: space-between;
+		gap: 12px;
 		padding: 12px 14px;
-		border-radius: var(--radius);
+		border-radius: 10px;
 		border: 1px solid var(--border);
 		background: var(--surface);
 		color: var(--fg-muted);
+		font: inherit;
 		font-size: 0.9rem;
-		transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
-		cursor: default;
+		text-align: left;
+		transition:
+			border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+			color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+		cursor: pointer;
+	}
+	.suggestion svg {
+		flex-shrink: 0;
+		color: var(--fg-faint);
 	}
 	.suggestion:hover {
 		border-color: var(--border-strong);
-		background: var(--surface-2);
 		color: var(--fg);
-	}
-	.s-tag {
-		font-family: var(--font-mono);
-		font-size: 0.65rem;
-		text-transform: uppercase;
-		letter-spacing: 0.12em;
-		color: var(--accent);
-		padding: 2px 8px;
-		border-radius: 999px;
-		background: var(--accent-soft);
-		flex-shrink: 0;
 	}
 
 	@media (max-width: 820px) {
@@ -420,7 +413,7 @@
 			left: 0;
 			z-index: 30;
 			transform: translateX(-100%);
-			transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+			transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 		}
 		.app[data-sidebar-open='true'] :global(.sidebar) {
 			transform: translateX(0);

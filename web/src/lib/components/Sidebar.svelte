@@ -38,7 +38,6 @@
 		</div>
 		<div class="brand">
 			<span class="name">picooraclaw</span>
-			<span class="sub">bridge · ws</span>
 		</div>
 	</header>
 
@@ -94,9 +93,9 @@
 
 <style>
 	.sidebar {
-		width: 272px;
+		width: 260px;
 		flex-shrink: 0;
-		background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
+		background: var(--surface);
 		border-right: 1px solid var(--border);
 		display: flex;
 		flex-direction: column;
@@ -107,7 +106,7 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		padding: 18px 18px 14px;
+		padding: 20px 16px 16px;
 		border-bottom: 1px solid var(--border);
 	}
 
@@ -143,17 +142,8 @@
 		font-size: 0.95rem;
 		letter-spacing: -0.01em;
 	}
-	.sub {
-		font-family: var(--font-mono);
-		font-size: 0.68rem;
-		color: var(--fg-subtle);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		margin-top: 2px;
-	}
-
 	.new-row {
-		padding: 14px 12px 6px;
+		padding: 16px 16px 8px;
 	}
 	.new-btn {
 		width: 100%;
@@ -161,33 +151,33 @@
 		align-items: center;
 		justify-content: center;
 		gap: 8px;
-		padding: 10px 12px;
-		border-radius: var(--radius);
+		height: 36px;
+		padding: 0 12px;
+		border-radius: 8px;
 		background: var(--accent);
 		color: var(--accent-fg);
 		border: 0;
 		font-weight: 600;
 		font-size: 0.88rem;
 		cursor: pointer;
-		box-shadow: 0 8px 22px -14px rgba(245, 158, 11, 0.55);
-		transition: transform 0.12s ease, background 0.15s ease;
+		box-shadow: var(--shadow-inner-strong);
+		transition:
+			transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+			background 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 	.new-btn:hover {
 		background: var(--accent-hover);
 	}
 	.new-btn:active {
-		transform: translateY(1px);
+		transform: translateY(1px) scale(0.98);
 	}
 
 	.list-head {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 16px 18px 6px;
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.12em;
+		padding: 16px 16px 8px;
+		font-size: 0.75rem;
 		color: var(--fg-subtle);
 	}
 	.count {
@@ -197,13 +187,16 @@
 	ul {
 		list-style: none;
 		margin: 0;
-		padding: 2px 8px;
+		padding: 0 8px;
 		flex: 1;
 	}
 
 	li {
-		border-radius: var(--radius-sm);
-		margin: 2px 0;
+		border-radius: 8px;
+	}
+
+	li + li {
+		margin-top: 2px;
 	}
 
 	.session-btn {
@@ -212,14 +205,14 @@
 		grid-template-columns: 3px 1fr auto;
 		align-items: center;
 		gap: 10px;
-		padding: 9px 10px 9px 7px;
+		padding: 8px 10px;
 		text-align: left;
 		background: transparent;
 		border: 0;
 		color: inherit;
 		cursor: pointer;
-		border-radius: var(--radius-sm);
-		transition: background 0.12s ease;
+		border-radius: 8px;
+		transition: background 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 	.session-btn:hover {
 		background: rgba(255, 255, 255, 0.03);
@@ -227,10 +220,10 @@
 
 	.accent-bar {
 		width: 3px;
-		height: 22px;
+		height: 18px;
 		border-radius: 2px;
 		background: transparent;
-		transition: background 0.15s ease;
+		transition: background 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
 	li.active .session-btn {
@@ -238,7 +231,6 @@
 	}
 	li.active .accent-bar {
 		background: var(--accent);
-		box-shadow: 0 0 10px var(--accent-soft);
 	}
 
 	.row-main {
@@ -293,39 +285,25 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		padding: 12px 18px;
+		padding: 12px 16px;
 		border-top: 1px solid var(--border);
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
+		font-size: 0.75rem;
 		color: var(--fg-subtle);
-		letter-spacing: 0.06em;
 	}
 	.foot-dot {
 		width: 6px;
 		height: 6px;
 		border-radius: 50%;
 		background: var(--ok);
-		box-shadow: 0 0 8px var(--ok);
-		animation: dot-pulse 3s ease-in-out infinite;
 	}
 	.foot-ver {
 		margin-left: auto;
 		color: var(--fg-faint);
 	}
 
-	@keyframes dot-pulse {
-		0%,
-		100% {
-			opacity: 0.6;
-		}
-		50% {
-			opacity: 1;
-		}
-	}
-
 	@media (max-width: 820px) {
 		.sidebar {
-			width: 240px;
+			width: 260px;
 		}
 	}
 </style>
