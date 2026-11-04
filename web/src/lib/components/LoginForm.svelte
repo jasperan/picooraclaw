@@ -44,8 +44,6 @@
 
 <div class="wrap">
 	<aside class="brand-panel" aria-hidden="true">
-		<div class="orb"></div>
-		<div class="grid"></div>
 		<div class="brand-stack">
 			<div class="mark">
 				<span class="claw"></span>
@@ -53,7 +51,7 @@
 				<span class="claw"></span>
 			</div>
 			<h1 class="brand">picooraclaw</h1>
-			<p class="tag">Oracle-backed autonomous agent. Streamed reasoning, durable memory.</p>
+			<p class="tag">Your local agent, with its memory in Oracle AI Database.</p>
 		</div>
 		<div class="foot">
 			<span class="status-dot"></span>
@@ -64,7 +62,6 @@
 	<section class="form-panel">
 		<form class="card" onsubmit={submit}>
 			<header class="form-head">
-				<span class="eyebrow">Access agent</span>
 				<h2>Sign in</h2>
 				<p>Enter the password configured on the bridge.</p>
 			</header>
@@ -103,7 +100,6 @@
 					</svg>
 				{/if}
 			</button>
-			<p class="hint">Default dev password is <code>demo</code>.</p>
 		</form>
 	</section>
 </div>
@@ -119,51 +115,11 @@
 		position: relative;
 		overflow: hidden;
 		padding: 48px;
-		background: linear-gradient(180deg, #0a0a0c 0%, #111112 100%);
+		background: var(--bg-deep);
 		border-right: 1px solid var(--border);
 		display: flex;
 		flex-direction: column;
 		justify-content: space-between;
-	}
-
-	.orb {
-		position: absolute;
-		width: 420px;
-		height: 420px;
-		border-radius: 50%;
-		left: -120px;
-		top: -80px;
-		background: radial-gradient(
-			circle,
-			rgba(245, 158, 11, 0.35) 0%,
-			rgba(245, 158, 11, 0.08) 35%,
-			transparent 70%
-		);
-		filter: blur(12px);
-		animation: float 18s ease-in-out infinite;
-		pointer-events: none;
-	}
-
-	@keyframes float {
-		0%,
-		100% {
-			transform: translate(0, 0) scale(1);
-		}
-		50% {
-			transform: translate(40px, 60px) scale(1.08);
-		}
-	}
-
-	.grid {
-		position: absolute;
-		inset: 0;
-		background-image:
-			linear-gradient(var(--border) 1px, transparent 1px),
-			linear-gradient(90deg, var(--border) 1px, transparent 1px);
-		background-size: 56px 56px;
-		mask-image: radial-gradient(ellipse at 30% 40%, black 10%, transparent 70%);
-		opacity: 0.35;
-		pointer-events: none;
 	}
 
 	.brand-stack {
@@ -198,7 +154,7 @@
 		margin: 0;
 		font-size: clamp(2.25rem, 3.5vw, 3rem);
 		font-weight: 500;
-		letter-spacing: -0.04em;
+		letter-spacing: -0.02em;
 		line-height: 1;
 	}
 
@@ -223,24 +179,10 @@
 	}
 
 	.status-dot {
-		width: 7px;
-		height: 7px;
+		width: 6px;
+		height: 6px;
 		border-radius: 50%;
 		background: var(--ok);
-		box-shadow: 0 0 10px var(--ok);
-		animation: pulse 2.5s ease-in-out infinite;
-	}
-
-	@keyframes pulse {
-		0%,
-		100% {
-			opacity: 0.55;
-			transform: scale(1);
-		}
-		50% {
-			opacity: 1;
-			transform: scale(1.25);
-		}
 	}
 
 	.form-panel {
@@ -261,19 +203,11 @@
 		margin-bottom: 8px;
 	}
 
-	.eyebrow {
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		text-transform: uppercase;
-		letter-spacing: 0.14em;
-		color: var(--accent);
-	}
-
 	h2 {
-		margin: 8px 0 6px;
+		margin: 0 0 8px;
 		font-size: 1.75rem;
 		font-weight: 500;
-		letter-spacing: -0.02em;
+		letter-spacing: 0;
 	}
 
 	.form-head p {
@@ -297,8 +231,8 @@
 
 	input {
 		width: 100%;
-		padding: 12px 14px;
-		border-radius: var(--radius);
+		padding: 11px 14px;
+		border-radius: 10px;
 		border: 1px solid var(--border);
 		background: var(--surface);
 		color: var(--fg);
@@ -314,9 +248,9 @@
 	}
 	input:focus {
 		outline: none;
-		border-color: var(--accent);
+		border-color: var(--border-strong);
 		background: var(--surface-2);
-		box-shadow: 0 0 0 3px var(--accent-soft);
+		box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
 	}
 
 	button[type='submit'] {
@@ -325,18 +259,17 @@
 		justify-content: center;
 		gap: 8px;
 		padding: 12px 16px;
-		border-radius: var(--radius);
+		border-radius: 10px;
 		border: 0;
 		background: var(--accent);
 		color: var(--accent-fg);
 		font-weight: 600;
 		font-size: 0.95rem;
 		cursor: pointer;
+		box-shadow: var(--shadow-inner-strong);
 		transition:
-			transform 0.12s ease,
-			background 0.15s ease,
-			box-shadow 0.15s ease;
-		box-shadow: 0 8px 24px -12px rgba(245, 158, 11, 0.55);
+			transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+			background 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 	button[type='submit']:hover:not(:disabled) {
 		background: var(--accent-hover);
@@ -371,20 +304,6 @@
 		background: var(--err-soft);
 		color: var(--err);
 		font-size: 0.85rem;
-	}
-
-	.hint {
-		margin: 0;
-		font-size: 0.8rem;
-		color: var(--fg-subtle);
-	}
-	.hint code {
-		font-family: var(--font-mono);
-		color: var(--fg-muted);
-		background: var(--surface-2);
-		padding: 1px 6px;
-		border-radius: 4px;
-		font-size: 0.78rem;
 	}
 
 	@media (max-width: 820px) {

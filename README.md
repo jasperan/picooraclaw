@@ -2,7 +2,7 @@
 
 A browser UI for [picooraclaw](https://github.com/jasperan/picooraclaw), the Oracle-backed autonomous agent. Stream reasoning events, browse memory, and drive sessions from your laptop.
 
-![Login: split-screen panel with the picooraclaw mark, animated amber orb, and a single password field guarded by HMAC-signed cookies.](docs/screenshots/01-login.png)
+![Login: split-screen panel with the picooraclaw mark and a single password field guarded by HMAC-signed cookies.](docs/screenshots/01-login.png)
 
 ## Screenshots
 

@@ -1,6 +1,22 @@
 <script lang="ts">
 	import { fly, fade } from 'svelte/transition';
-	import { cubicOut } from 'svelte/easing';
+
+	// One curve for the whole app, cubic-bezier(0.22, 1, 0.36, 1), solved for y
+	// at x = t so the drawer moves on the same timing as the CSS transitions.
+	function appEase(t: number): number {
+		const x1 = 0.22;
+		const x2 = 0.36;
+		const bx = (u: number) => 3 * (1 - u) ** 2 * u * x1 + 3 * (1 - u) * u ** 2 * x2 + u ** 3;
+		let lo = 0;
+		let hi = 1;
+		let u = t;
+		for (let i = 0; i < 8; i++) {
+			u = (lo + hi) / 2;
+			if (bx(u) < t) lo = u;
+			else hi = u;
+		}
+		return 1 - (1 - u) ** 3;
+	}
 
 	// Mirrors bridge.MemoryResult from the Go side, which /api/memory always
 	// returns as a JSON array.
@@ -72,11 +88,11 @@
 	<section
 		class="drawer"
 		aria-label="Memory search"
-		transition:fly={{ x: 420, duration: 260, easing: cubicOut }}
+		transition:fly={{ x: 420, duration: 220, easing: appEase }}
 	>
 		<header>
 			<div class="title-row">
-				<span class="eyebrow">Oracle AI · vector</span>
+				<span class="eyebrow">Oracle AI Database</span>
 				<h2>Memory</h2>
 			</div>
 			<button class="close" onclick={onClose} aria-label="Close">
@@ -172,11 +188,7 @@
 	.backdrop {
 		position: fixed;
 		inset: 0;
-		background:
-			radial-gradient(600px circle at 70% 30%, rgba(245, 158, 11, 0.05), transparent 60%),
-			rgba(5, 5, 6, 0.55);
-		backdrop-filter: blur(4px);
-		-webkit-backdrop-filter: blur(4px);
+		background: rgba(5, 5, 6, 0.6);
 		z-index: 40;
 		border: 0;
 		cursor: default;
@@ -188,23 +200,19 @@
 		right: 0;
 		bottom: 0;
 		width: min(440px, 100%);
-		background:
-			linear-gradient(180deg, rgba(255, 255, 255, 0.015), rgba(255, 255, 255, 0)),
-			rgba(14, 14, 16, 0.92);
-		backdrop-filter: blur(18px) saturate(140%);
-		-webkit-backdrop-filter: blur(18px) saturate(140%);
+		background: var(--surface);
 		border-left: 1px solid var(--border);
 		z-index: 41;
 		display: flex;
 		flex-direction: column;
-		box-shadow: -24px 0 60px -30px rgba(0, 0, 0, 0.8);
+		box-shadow: -24px 0 48px -32px rgba(0, 0, 0, 0.8);
 	}
 
 	header {
 		display: flex;
 		align-items: flex-start;
 		justify-content: space-between;
-		padding: 20px 22px 16px;
+		padding: 20px 20px 16px;
 		border-bottom: 1px solid var(--border);
 	}
 	.title-row {
@@ -214,16 +222,14 @@
 	}
 	.eyebrow {
 		font-family: var(--font-mono);
-		font-size: 0.68rem;
-		text-transform: uppercase;
-		letter-spacing: 0.14em;
-		color: var(--accent);
+		font-size: 0.7rem;
+		color: var(--fg-subtle);
 	}
 	h2 {
-		margin: 0;
+		margin: 2px 0 0;
 		font-size: 1.15rem;
 		font-weight: 500;
-		letter-spacing: -0.01em;
+		letter-spacing: 0;
 	}
 	.close {
 		display: inline-flex;
@@ -246,7 +252,7 @@
 
 	.search {
 		position: relative;
-		margin: 16px 20px 12px;
+		margin: 16px 20px;
 	}
 	.search-icon {
 		position: absolute;
@@ -257,8 +263,8 @@
 	}
 	input {
 		width: 100%;
-		padding: 10px 34px 10px 32px;
-		border-radius: var(--radius);
+		padding: 9px 34px 9px 32px;
+		border-radius: 10px;
 		border: 1px solid var(--border);
 		background: var(--surface);
 		color: var(--fg);
@@ -269,31 +275,23 @@
 	input::placeholder {
 		color: var(--fg-faint);
 	}
+	input::-webkit-search-cancel-button {
+		display: none;
+	}
 	input:focus {
 		outline: none;
-		border-color: var(--accent);
-		box-shadow: 0 0 0 3px var(--accent-ghost);
+		border-color: var(--border-strong);
+		box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
 	}
 	.live-dot {
 		position: absolute;
 		right: 12px;
 		top: 50%;
 		transform: translateY(-50%);
-		width: 7px;
-		height: 7px;
+		width: 6px;
+		height: 6px;
 		border-radius: 50%;
 		background: var(--accent);
-		box-shadow: 0 0 8px var(--accent);
-		animation: pulse-fast 0.9s ease-in-out infinite;
-	}
-	@keyframes pulse-fast {
-		0%,
-		100% {
-			opacity: 0.4;
-		}
-		50% {
-			opacity: 1;
-		}
 	}
 
 	.body {
@@ -311,12 +309,9 @@
 		padding: 14px 12px;
 		font-size: 0.85rem;
 		color: var(--fg-subtle);
-		border-radius: var(--radius-sm);
-		background: var(--surface);
-		border: 1px dashed var(--border);
-	}
-	.status.idle {
-		border-style: solid;
+		border-radius: 8px;
+		background: var(--surface-2);
+		border: 1px solid var(--border);
 	}
 	.status.err {
 		background: var(--err-soft);
@@ -346,26 +341,12 @@
 	}
 	.skel {
 		height: 56px;
-		border-radius: var(--radius-sm);
-		background: linear-gradient(
-			90deg,
-			var(--surface) 0%,
-			var(--surface-2) 50%,
-			var(--surface) 100%
-		);
-		background-size: 200% 100%;
-		animation: shimmer 1.4s linear infinite;
+		border-radius: 8px;
+		background: var(--surface-2);
+		border: 1px solid var(--border);
 	}
 	.skel.short {
 		width: 70%;
-	}
-	@keyframes shimmer {
-		from {
-			background-position: 200% 0;
-		}
-		to {
-			background-position: -200% 0;
-		}
 	}
 
 	ul {
@@ -378,15 +359,16 @@
 	}
 
 	li {
-		padding: 12px 14px;
-		border-radius: var(--radius-sm);
-		background: var(--surface);
+		padding: 12px;
+		border-radius: 10px;
+		background: var(--surface-2);
 		border: 1px solid var(--border);
-		transition: border-color 0.15s ease, background 0.15s ease;
+		transition:
+			border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+			background 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 	li:hover {
 		border-color: var(--border-strong);
-		background: var(--surface-2);
 	}
 
 	.hit-head {
@@ -403,10 +385,8 @@
 	.score {
 		font-family: var(--font-mono);
 		font-size: 0.72rem;
-		color: var(--accent);
-		background: var(--accent-soft);
-		padding: 1px 8px;
-		border-radius: 999px;
+		color: var(--fg);
+		font-variant-numeric: tabular-nums;
 	}
 
 	.text {
@@ -429,12 +409,9 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		padding: 12px 22px;
+		padding: 12px 20px;
 		border-top: 1px solid var(--border);
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		font-size: 0.78rem;
 		color: var(--fg-subtle);
 	}
 	.foot-count {
