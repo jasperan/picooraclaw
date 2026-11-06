@@ -9,7 +9,7 @@
 #
 # Env overrides (all optional):
 #   PICOORACLAW_DIR     path to picooraclaw checkout       (default: ../picooraclaw next to this repo)
-#   ORACLE_PWD          system + picooraclaw password      (default: PicoOraclaw123, matches setup-oracle.sh)
+#   ORACLE_PWD          system + picooraclaw password      (REQUIRED; no default, pick a strong one)
 #   ORACLE_CONTAINER    container name to manage           (default: oracle-free, matches setup-oracle.sh)
 #   ORACLE_KEEP         keep Oracle running on `down`      (default: 1)
 #   PROXY_PORT          OCI GenAI proxy port               (default: 9999)
@@ -37,7 +37,7 @@ LOG_DIR="${RUN_DIR}/logs"
 mkdir -p "${RUN_DIR}" "${LOG_DIR}"
 
 ORACLE_CONTAINER="${ORACLE_CONTAINER:-oracle-free}"
-ORACLE_PWD="${ORACLE_PWD:-PicoOraclaw123}"
+ORACLE_PWD="${ORACLE_PWD:-}"
 PROXY_PORT="${PROXY_PORT:-9999}"
 WEB_CH_PORT="${WEB_CH_PORT:-8090}"
 WEB_CH_HOST="${WEB_CH_HOST:-127.0.0.1}"
@@ -120,10 +120,10 @@ ensure_oracle_container() {
     #     start and crashes with ORA-65012. Without the env var the container
     #     attaches to whatever PDB is already in /opt/oracle/oradata, and a
     #     fresh volume still gets FREEPDB1 (image default).
-    dk run -d \
+    ORACLE_PASSWORD="${ORACLE_PWD}" dk run -d \
       --name "${ORACLE_CONTAINER}" \
-      -p "${ORACLE_HOST_PORT}:1521" \
-      -e "ORACLE_PASSWORD=${ORACLE_PWD}" \
+      -p "127.0.0.1:${ORACLE_HOST_PORT}:1521" \
+      -e ORACLE_PASSWORD \
       --health-cmd="/opt/oracle/healthcheck.sh" \
       --health-interval=20s \
       --health-start-period=60s \
@@ -175,7 +175,10 @@ SQL
 oracle_has_model() {
   # Query inside FREEPDB1 as the picooraclaw user (the model lives in their schema, not the CDB).
   # SET commands must be on separate lines (SQL*Plus does not parse them with ';' separators).
-  dk exec "${ORACLE_CONTAINER}" bash -c "printf 'set heading off\nset feedback off\nset pagesize 0\nselect count(*) from user_mining_models where upper(model_name)=upper('\\''${ONNX_MODEL_NAME}'\\'');\n' | sqlplus -s picooraclaw/${ORACLE_PWD}@//localhost:1521/FREEPDB1" 2>/dev/null \
+  # The credential travels on stdin (a CONNECT line), never in a process argument list.
+  printf 'connect picooraclaw/%s@//localhost:1521/FREEPDB1\nset heading off\nset feedback off\nset pagesize 0\nselect count(*) from user_mining_models where upper(model_name)=upper('"'"'%s'"'"');\n' \
+    "${ORACLE_PWD}" "${ONNX_MODEL_NAME}" \
+    | dk exec -i "${ORACLE_CONTAINER}" sqlplus -s /nolog 2>/dev/null \
     | tr -d '[:space:]' | grep -qE '^[1-9]'
 }
 
@@ -198,8 +201,9 @@ oracle_onnx_init() {
   fi
   ensure_onnx2oracle
   log "oracle: building + loading ${ONNX_MODEL_NAME} from HuggingFace via onnx2oracle (~1-3 min)"
-  onnx2oracle load "${ONNX_PRESET}" \
-    --dsn "picooraclaw/${ORACLE_PWD}@localhost:${ORACLE_HOST_PORT}/FREEPDB1" \
+  # DSN via the environment: a --dsn argument would put the password in the process table.
+  ORACLE_DSN="picooraclaw/${ORACLE_PWD}@localhost:${ORACLE_HOST_PORT}/FREEPDB1" \
+    onnx2oracle load "${ONNX_PRESET}" \
     --force \
     || { err "oracle: onnx2oracle load failed"; exit 1; }
   oracle_has_model || { err "oracle: model still not registered after load"; exit 1; }
@@ -380,10 +384,9 @@ start_webui() {
 
   log "webui: starting on :${WEBUI_PORT} → upstream :${WEB_CH_PORT}"
   ( cd "${WEBUI_DIR}" && \
-    nohup ./bin/picooraclaw-webui \
+    PICOORACLAW_WEBUI_PASSWORD="${WEBUI_PASSWORD}" nohup ./bin/picooraclaw-webui \
       --picooraclaw-url "http://127.0.0.1:${WEB_CH_PORT}" \
       --listen ":${WEBUI_PORT}" \
-      --password "${WEBUI_PASSWORD}" \
       >"${LOG_DIR}/webui.log" 2>&1 </dev/null & echo $! >"$(pidfile webui)" )
 
   local i
@@ -410,6 +413,7 @@ public_ip() {
 }
 
 cmd_up() {
+  [[ -n "${ORACLE_PWD}" ]] || { err "set ORACLE_PWD (no default: it becomes the SYS/SYSTEM password)"; exit 1; }
   bootstrap_oracle
   start_proxy
   start_gateway
