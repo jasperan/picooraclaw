@@ -107,6 +107,10 @@ func (g *Gate) HandleLogin(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Password string `json:"password"`
 	}
+	// A login body is a few dozen bytes; cap it so an unauthenticated client cannot make
+	// the decoder buffer an arbitrarily large password string. Oversized input decodes to
+	// an error, leaves the password empty and is counted as a failed attempt.
+	r.Body = http.MaxBytesReader(w, r.Body, maxLoginBody)
 	_ = json.NewDecoder(r.Body).Decode(&body)
 	if body.Password != g.password {
 		g.recordAttempt(ip)
@@ -166,10 +170,13 @@ func (g *Gate) clearAttempts(ip string) {
 	delete(g.attempts, ip)
 }
 
+// maxLoginBody bounds the unauthenticated POST /api/login request body.
+const maxLoginBody = 1 << 10
+
+// clientIP is the throttle identity: the TCP peer. X-Forwarded-For is client-controlled
+// on a directly published listener, so honouring it lets a caller rotate or pick its own
+// cooldown bucket.
 func clientIP(r *http.Request) string {
-	if xf := r.Header.Get("X-Forwarded-For"); xf != "" {
-		return strings.TrimSpace(strings.Split(xf, ",")[0])
-	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
