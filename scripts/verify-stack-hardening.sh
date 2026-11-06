@@ -60,6 +60,10 @@ run_patch "127.0.0.1"
 grep -q 'web.setdefault("token", "")' "${STACK}" && check "stack.sh no longer pins an empty token" fail || check "stack.sh no longer pins an empty token" ok
 grep -q 'WEBUI_PASSWORD:-demo' "${STACK}" && check "stack.sh has no 'demo' password default" fail || check "stack.sh has no 'demo' password default" ok
 
+grep -q 'ORACLE_PWD:-[^}]' "${STACK}" && check "stack.sh has no Oracle password default" fail || check "stack.sh has no Oracle password default" ok
+grep -qE -- '-p "\$\{ORACLE_HOST_PORT\}:1521"' "${STACK}" && check "Oracle is published on loopback only" fail || check "Oracle is published on loopback only" ok
+grep -qE -- '--password|--dsn "|sqlplus -s picooraclaw/|-e "ORACLE_PASSWORD=' "${STACK}" && check "no secret is placed in a process argument list" fail || check "no secret is placed in a process argument list" ok
+
 echo
 if [[ "${fails}" -gt 0 ]]; then echo "${fails} check(s) failed"; exit 1; fi
 echo "stack.sh hardening checks passed"

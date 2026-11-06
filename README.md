@@ -34,10 +34,10 @@ git clone https://github.com/jasperan/picooraclaw-webui
 
 # Boot the whole stack with one command.
 cd picooraclaw-webui
-./scripts/stack.sh up
+ORACLE_PWD='choose-a-strong-password' ./scripts/stack.sh up
 ```
 
-That's it. **Open http://localhost:3000 and log in with password `demo`.**
+That's it. **Open http://localhost:3000 and log in with the password `stack.sh up` prints** (set `WEBUI_PASSWORD` to choose your own).
 
 `stack.sh up` is idempotent and on the first run it:
 
