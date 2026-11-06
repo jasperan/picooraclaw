@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -92,12 +93,47 @@ func TestGate_DifferentSecretsRejected(t *testing.T) {
 	}
 }
 
-func TestClientIP_RespectsXForwardedFor(t *testing.T) {
+func TestClientIP_IgnoresXForwardedFor(t *testing.T) {
 	req, _ := http.NewRequest("GET", "/", nil)
 	req.RemoteAddr = "10.0.0.1:55555"
 	req.Header.Set("X-Forwarded-For", "5.6.7.8, 10.0.0.1")
-	if got := clientIP(req); got != "5.6.7.8" {
-		t.Fatalf("client IP = %q, want 5.6.7.8", got)
+	if got := clientIP(req); got != "10.0.0.1" {
+		t.Fatalf("client IP = %q, want the TCP peer 10.0.0.1", got)
+	}
+}
+
+func TestHandleLogin_RotatingXFFDoesNotBypassCooldown(t *testing.T) {
+	g := NewGate("pw", "secret")
+	post := func(pw, xff string) int {
+		r := httptest.NewRequest("POST", "/api/login", strings.NewReader(`{"password":"`+pw+`"}`))
+		r.RemoteAddr = "10.0.0.9:1234"
+		r.Header.Set("X-Forwarded-For", xff)
+		w := httptest.NewRecorder()
+		g.HandleLogin(w, r)
+		return w.Code
+	}
+	for i := 0; i < 3; i++ {
+		if c := post("bad", fmt.Sprintf("198.51.100.%d", i)); c != http.StatusUnauthorized {
+			t.Fatalf("attempt %d = %d, want 401", i, c)
+		}
+	}
+	if c := post("pw", "198.51.100.99"); c != http.StatusTooManyRequests {
+		t.Fatalf("4th attempt with a fresh XFF = %d, want 429", c)
+	}
+}
+
+func TestHandleLogin_OversizedBodyRejectedAndCounted(t *testing.T) {
+	g := NewGate("pw", "secret")
+	big := `{"password":"` + strings.Repeat("A", 1<<20) + `"}`
+	r := httptest.NewRequest("POST", "/api/login", strings.NewReader(big))
+	r.RemoteAddr = "10.0.0.9:1234"
+	w := httptest.NewRecorder()
+	g.HandleLogin(w, r)
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("oversized body = %d, want 401", w.Code)
+	}
+	if n := len(g.attempts["10.0.0.9"]); n != 1 {
+		t.Fatalf("recorded attempts = %d, want 1", n)
 	}
 }
 
