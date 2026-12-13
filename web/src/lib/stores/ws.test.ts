@@ -96,6 +96,20 @@ describe('ws store', () => {
 		expect(second.sent[0]).toMatchObject({ type: 'subscribe', session_id: 's1' });
 	});
 
+	it('replays the subscribe ahead of chat frames queued while reconnecting', () => {
+		ws.connect();
+		const first = current();
+		first.open();
+		ws.subscribe('s1');
+		first.drop();
+		vi.advanceTimersByTime(10_000);
+		const second = current();
+		ws.sendMessage('s1', 'typed while reconnecting', 'c9');
+		second.open();
+		// The bridge refuses a send on a connection that has not subscribed yet.
+		expect(second.sent.map((f) => f.type)).toEqual(['subscribe', 'send']);
+	});
+
 	it('does not double-subscribe after a failed first attempt', () => {
 		ws.connect();
 		ws.subscribe('s1'); // queued: the socket is still connecting
