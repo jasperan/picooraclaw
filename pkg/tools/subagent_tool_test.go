@@ -5,14 +5,22 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jasperan/picooraclaw/pkg/bus"
 	"github.com/jasperan/picooraclaw/pkg/providers"
 )
 
 // MockLLMProvider is a test implementation of LLMProvider
-type MockLLMProvider struct{}
+type MockLLMProvider struct {
+	lastOptions map[string]any
+}
 
-func (m *MockLLMProvider) Chat(ctx context.Context, messages []providers.Message, tools []providers.ToolDefinition, model string, options map[string]interface{}) (*providers.LLMResponse, error) {
+func (m *MockLLMProvider) Chat(
+	ctx context.Context,
+	messages []providers.Message,
+	tools []providers.ToolDefinition,
+	model string,
+	options map[string]any,
+) (*providers.LLMResponse, error) {
+	m.lastOptions = options
 	// Find the last user message to generate a response
 	for i := len(messages) - 1; i >= 0; i-- {
 		if messages[i].Role == "user" {
@@ -36,10 +44,30 @@ func (m *MockLLMProvider) GetContextWindow() int {
 	return 4096
 }
 
+func TestSubagentManager_SetLLMOptions_AppliesToRunToolLoop(t *testing.T) {
+	provider := &MockLLMProvider{}
+	manager := NewSubagentManager(provider, "test-model", "/tmp/test")
+	manager.SetLLMOptions(2048, 0.6)
+
+	// Verify options are set on manager
+	if manager.maxTokens != 2048 {
+		t.Errorf("manager.maxTokens = %d, want 2048", manager.maxTokens)
+	}
+	if manager.temperature != 0.6 {
+		t.Errorf("manager.temperature = %f, want 0.6", manager.temperature)
+	}
+	if !manager.hasMaxTokens {
+		t.Error("manager.hasMaxTokens should be true")
+	}
+	if !manager.hasTemperature {
+		t.Error("manager.hasTemperature should be true")
+	}
+}
+
 // TestSubagentTool_Name verifies tool name
 func TestSubagentTool_Name(t *testing.T) {
 	provider := &MockLLMProvider{}
-	manager := NewSubagentManager(provider, "test-model", "/tmp/test", nil)
+	manager := NewSubagentManager(provider, "test-model", "/tmp/test")
 	tool := NewSubagentTool(manager)
 
 	if tool.Name() != "subagent" {
@@ -50,7 +78,7 @@ func TestSubagentTool_Name(t *testing.T) {
 // TestSubagentTool_Description verifies tool description
 func TestSubagentTool_Description(t *testing.T) {
 	provider := &MockLLMProvider{}
-	manager := NewSubagentManager(provider, "test-model", "/tmp/test", nil)
+	manager := NewSubagentManager(provider, "test-model", "/tmp/test")
 	tool := NewSubagentTool(manager)
 
 	desc := tool.Description()
@@ -65,7 +93,7 @@ func TestSubagentTool_Description(t *testing.T) {
 // TestSubagentTool_Parameters verifies tool parameters schema
 func TestSubagentTool_Parameters(t *testing.T) {
 	provider := &MockLLMProvider{}
-	manager := NewSubagentManager(provider, "test-model", "/tmp/test", nil)
+	manager := NewSubagentManager(provider, "test-model", "/tmp/test")
 	tool := NewSubagentTool(manager)
 
 	params := tool.Parameters()
@@ -79,13 +107,13 @@ func TestSubagentTool_Parameters(t *testing.T) {
 	}
 
 	// Check properties
-	props, ok := params["properties"].(map[string]interface{})
+	props, ok := params["properties"].(map[string]any)
 	if !ok {
 		t.Fatal("Properties should be a map")
 	}
 
 	// Verify task parameter
-	task, ok := props["task"].(map[string]interface{})
+	task, ok := props["task"].(map[string]any)
 	if !ok {
 		t.Fatal("Task parameter should exist")
 	}
@@ -94,7 +122,7 @@ func TestSubagentTool_Parameters(t *testing.T) {
 	}
 
 	// Verify label parameter
-	label, ok := props["label"].(map[string]interface{})
+	label, ok := props["label"].(map[string]any)
 	if !ok {
 		t.Fatal("Label parameter should exist")
 	}
@@ -112,27 +140,15 @@ func TestSubagentTool_Parameters(t *testing.T) {
 	}
 }
 
-// TestSubagentTool_ContextHelpers verifies context-based channel/chatID helpers
-func TestSubagentTool_ContextHelpers(t *testing.T) {
-	ctx := WithToolContext(context.Background(), "test-channel", "test-chat")
-
-	if ToolChannel(ctx) != "test-channel" {
-		t.Errorf("Expected channel 'test-channel', got %q", ToolChannel(ctx))
-	}
-	if ToolChatID(ctx) != "test-chat" {
-		t.Errorf("Expected chatID 'test-chat', got %q", ToolChatID(ctx))
-	}
-}
-
 // TestSubagentTool_Execute_Success tests successful execution
 func TestSubagentTool_Execute_Success(t *testing.T) {
 	provider := &MockLLMProvider{}
-	msgBus := bus.NewMessageBus()
-	manager := NewSubagentManager(provider, "test-model", "/tmp/test", msgBus)
+	manager := NewSubagentManager(provider, "test-model", "/tmp/test")
 	tool := NewSubagentTool(manager)
+	tool.SetSpawner(&mockSpawner{})
 
 	ctx := WithToolContext(context.Background(), "telegram", "chat-123")
-	args := map[string]interface{}{
+	args := map[string]any{
 		"task":  "Write a haiku about coding",
 		"label": "haiku-task",
 	}
@@ -182,12 +198,12 @@ func TestSubagentTool_Execute_Success(t *testing.T) {
 // TestSubagentTool_Execute_NoLabel tests execution without label
 func TestSubagentTool_Execute_NoLabel(t *testing.T) {
 	provider := &MockLLMProvider{}
-	msgBus := bus.NewMessageBus()
-	manager := NewSubagentManager(provider, "test-model", "/tmp/test", msgBus)
+	manager := NewSubagentManager(provider, "test-model", "/tmp/test")
 	tool := NewSubagentTool(manager)
+	tool.SetSpawner(&mockSpawner{})
 
 	ctx := context.Background()
-	args := map[string]interface{}{
+	args := map[string]any{
 		"task": "Test task without label",
 	}
 
@@ -206,11 +222,11 @@ func TestSubagentTool_Execute_NoLabel(t *testing.T) {
 // TestSubagentTool_Execute_MissingTask tests error handling for missing task
 func TestSubagentTool_Execute_MissingTask(t *testing.T) {
 	provider := &MockLLMProvider{}
-	manager := NewSubagentManager(provider, "test-model", "/tmp/test", nil)
+	manager := NewSubagentManager(provider, "test-model", "/tmp/test")
 	tool := NewSubagentTool(manager)
 
 	ctx := context.Background()
-	args := map[string]interface{}{
+	args := map[string]any{
 		"label": "test",
 	}
 
@@ -237,7 +253,7 @@ func TestSubagentTool_Execute_NilManager(t *testing.T) {
 	tool := NewSubagentTool(nil)
 
 	ctx := context.Background()
-	args := map[string]interface{}{
+	args := map[string]any{
 		"task": "test task",
 	}
 
@@ -256,15 +272,14 @@ func TestSubagentTool_Execute_NilManager(t *testing.T) {
 // TestSubagentTool_Execute_ContextPassing verifies context is properly used
 func TestSubagentTool_Execute_ContextPassing(t *testing.T) {
 	provider := &MockLLMProvider{}
-	msgBus := bus.NewMessageBus()
-	manager := NewSubagentManager(provider, "test-model", "/tmp/test", msgBus)
+	manager := NewSubagentManager(provider, "test-model", "/tmp/test")
 	tool := NewSubagentTool(manager)
+	tool.SetSpawner(&mockSpawner{})
 
-	// Set context via WithToolContext
 	channel := "test-channel"
 	chatID := "test-chat"
 	ctx := WithToolContext(context.Background(), channel, chatID)
-	args := map[string]interface{}{
+	args := map[string]any{
 		"task": "Test context passing",
 	}
 
@@ -283,15 +298,15 @@ func TestSubagentTool_Execute_ContextPassing(t *testing.T) {
 func TestSubagentTool_ForUserTruncation(t *testing.T) {
 	// Create a mock provider that returns very long content
 	provider := &MockLLMProvider{}
-	msgBus := bus.NewMessageBus()
-	manager := NewSubagentManager(provider, "test-model", "/tmp/test", msgBus)
+	manager := NewSubagentManager(provider, "test-model", "/tmp/test")
 	tool := NewSubagentTool(manager)
+	tool.SetSpawner(&mockSpawner{})
 
 	ctx := context.Background()
 
 	// Create a task that will generate long response
 	longTask := strings.Repeat("This is a very long task description. ", 100)
-	args := map[string]interface{}{
+	args := map[string]any{
 		"task":  longTask,
 		"label": "long-test",
 	}

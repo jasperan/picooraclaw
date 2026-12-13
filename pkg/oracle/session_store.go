@@ -21,12 +21,15 @@ type OracleSession struct {
 	Updated  time.Time           `json:"updated"`
 }
 
-// SessionStore implements SessionManagerInterface backed by Oracle.
+// SessionStore implements session.SessionStore (and the metadata-aware
+// extension) backed by Oracle PICO_SESSIONS / PICO_SESSION_META.
 type SessionStore struct {
 	db         *sql.DB
 	agentID    string
 	sessions   map[string]*OracleSession
-	transcript *TranscriptStore // optional live audit-log writer
+	meta       map[string]*sessionMeta // canonical key -> scope/aliases
+	aliases    map[string]string       // alias -> canonical key
+	transcript *TranscriptStore        // optional live audit-log writer
 	mu         sync.RWMutex
 }
 
@@ -36,8 +39,11 @@ func NewSessionStore(db *sql.DB, agentID string) *SessionStore {
 		db:       db,
 		agentID:  agentID,
 		sessions: make(map[string]*OracleSession),
+		meta:     make(map[string]*sessionMeta),
+		aliases:  make(map[string]string),
 	}
 	ss.loadAll()
+	ss.loadMeta()
 	return ss
 }
 
@@ -81,6 +87,7 @@ func (ss *SessionStore) AddMessage(key, role, content string) {
 
 // AddFullMessage adds a complete message with tool calls.
 func (ss *SessionStore) AddFullMessage(key string, msg providers.Message) {
+	key = ss.ResolveSessionKey(key)
 	ss.mu.Lock()
 	defer ss.mu.Unlock()
 
@@ -118,6 +125,7 @@ func (ss *SessionStore) AddFullMessage(key string, msg providers.Message) {
 
 // GetHistory returns a copy of the session's message history.
 func (ss *SessionStore) GetHistory(key string) []providers.Message {
+	key = ss.ResolveSessionKey(key)
 	ss.mu.RLock()
 	defer ss.mu.RUnlock()
 
@@ -133,6 +141,7 @@ func (ss *SessionStore) GetHistory(key string) []providers.Message {
 
 // GetSummary returns the session summary.
 func (ss *SessionStore) GetSummary(key string) string {
+	key = ss.ResolveSessionKey(key)
 	ss.mu.RLock()
 	defer ss.mu.RUnlock()
 
@@ -145,17 +154,18 @@ func (ss *SessionStore) GetSummary(key string) string {
 
 // SetSummary updates the session summary.
 func (ss *SessionStore) SetSummary(key, summary string) {
+	key = ss.ResolveSessionKey(key)
 	ss.mu.Lock()
 	defer ss.mu.Unlock()
 
-	if s, ok := ss.sessions[key]; ok {
-		s.Summary = summary
-		s.Updated = time.Now()
-	}
+	s := ss.ensureSessionLocked(key)
+	s.Summary = summary
+	s.Updated = time.Now()
 }
 
 // TruncateHistory keeps only the last N messages.
 func (ss *SessionStore) TruncateHistory(key string, keepLast int) {
+	key = ss.ResolveSessionKey(key)
 	ss.mu.Lock()
 	defer ss.mu.Unlock()
 
@@ -174,13 +184,11 @@ func (ss *SessionStore) TruncateHistory(key string, keepLast int) {
 
 // SetHistory replaces the session's full message history.
 func (ss *SessionStore) SetHistory(key string, history []providers.Message) {
+	key = ss.ResolveSessionKey(key)
 	ss.mu.Lock()
 	defer ss.mu.Unlock()
 
-	s, ok := ss.sessions[key]
-	if !ok {
-		return
-	}
+	s := ss.ensureSessionLocked(key)
 
 	msgs := make([]providers.Message, len(history))
 	copy(msgs, history)
@@ -190,6 +198,7 @@ func (ss *SessionStore) SetHistory(key string, history []providers.Message) {
 
 // Save persists the session to Oracle using MERGE INTO.
 func (ss *SessionStore) Save(key string) error {
+	key = ss.ResolveSessionKey(key)
 	ss.mu.RLock()
 	s, ok := ss.sessions[key]
 	if !ok {

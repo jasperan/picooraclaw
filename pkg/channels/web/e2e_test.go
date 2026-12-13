@@ -13,56 +13,68 @@ import (
 	"github.com/jasperan/picooraclaw/pkg/agent"
 	"github.com/jasperan/picooraclaw/pkg/bus"
 	"github.com/jasperan/picooraclaw/pkg/config"
+	runtimeevents "github.com/jasperan/picooraclaw/pkg/events"
 )
 
+// TestE2E_ChatThenEventStream drives the full path: POST /v1/chat publishes
+// to the bus, a fake agent answers with upstream runtime events (bridged to
+// the UI vocabulary) and an outbound reply (Channel.Send), and the browser's
+// SSE stream sees the whole turn.
 func TestE2E_ChatThenEventStream(t *testing.T) {
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
-	ch, err := NewChannel(cfg, msgBus)
+	ch, err := NewChannel(config.WebSettings{Host: "127.0.0.1"}, msgBus)
 	if err != nil {
 		t.Fatal(err)
 	}
 	srv := httptest.NewServer(ch.authMiddleware(ch.muxForTest()))
 	defer srv.Close()
 
-	// Fake agent: consume inbound bus message, emit 4 events back through the channel.
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go func() {
-		msg, ok := msgBus.ConsumeInbound(ctx)
-		if !ok {
+		var msg bus.InboundMessage
+		select {
+		case msg = <-msgBus.InboundChan():
+		case <-ctx.Done():
 			return
 		}
-		okTrue := true
-		ch.Emit(agent.Event{Type: agent.EventMessageStart, SessionID: msg.SessionKey, MessageID: "m1", Timestamp: time.Now()})
-		ch.Emit(agent.Event{Type: agent.EventToolCallStart, SessionID: msg.SessionKey, MessageID: "m1", ToolCallID: "tc1", ToolName: "remember", Timestamp: time.Now()})
-		ch.Emit(agent.Event{Type: agent.EventToolCallEnd, SessionID: msg.SessionKey, MessageID: "m1", ToolCallID: "tc1", ToolName: "remember", OK: &okTrue, Result: "stored", Timestamp: time.Now()})
-		ch.Emit(agent.Event{Type: agent.EventMessageEnd, SessionID: msg.SessionKey, MessageID: "m1", Text: "done", Timestamp: time.Now()})
+		scope := runtimeevents.Scope{Channel: "web", ChatID: msg.ChatID, TurnID: "t1"}
+		emit := func(kind runtimeevents.Kind, payload any) {
+			ch.bridge.handle(runtimeevents.Event{Kind: kind, Scope: scope, Payload: payload, Time: time.Now()})
+		}
+		emit(runtimeevents.KindAgentTurnStart, agent.TurnStartPayload{UserMessage: msg.Content})
+		emit(runtimeevents.KindAgentToolExecStart, agent.ToolExecStartPayload{
+			Tool: "remember", Arguments: map[string]any{"text": "hi"},
+		})
+		emit(runtimeevents.KindAgentToolExecEnd, agent.ToolExecEndPayload{Tool: "remember"})
+		// Events for other channels must not leak into the web stream.
+		ch.bridge.handle(runtimeevents.Event{
+			Kind:  runtimeevents.KindAgentTurnStart,
+			Scope: runtimeevents.Scope{Channel: "telegram", ChatID: msg.ChatID},
+		})
+		_, _ = ch.Send(ctx, bus.OutboundMessage{Channel: "web", ChatID: msg.ChatID, Content: "done"})
+		emit(runtimeevents.KindAgentTurnEnd, agent.TurnEndPayload{FinalContent: "done"})
 	}()
 
-	// Open SSE FIRST so the subscription exists before events arrive.
 	resp, err := http.Get(srv.URL + "/v1/events?session_id=s_e2e")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer resp.Body.Close()
 
-	// Post chat asynchronously; the fake agent goroutine will consume + emit.
 	go func() {
 		_, _ = http.Post(srv.URL+"/v1/chat", "application/json", strings.NewReader(`{"session_id":"s_e2e","text":"hi"}`))
 	}()
 
-	// Read 4 SSE data events.
 	scanner := bufio.NewScanner(resp.Body)
 	scanner.Buffer(make([]byte, 0, 64*1024), 1<<20)
 	deadline := time.Now().Add(3 * time.Second)
-	got := 0
-	types := []string{}
-	for scanner.Scan() {
+	var events []Event
+	for len(events) < 5 && scanner.Scan() {
 		if time.Now().After(deadline) {
-			t.Fatalf("timeout; types=%v", types)
+			t.Fatalf("timeout; events=%+v", events)
 		}
 		line := scanner.Text()
 		if !strings.HasPrefix(line, "data:") {
@@ -72,14 +84,53 @@ func TestE2E_ChatThenEventStream(t *testing.T) {
 		if err := json.Unmarshal([]byte(strings.TrimPrefix(line, "data: ")), &ev); err != nil {
 			t.Fatalf("unmarshal: %v; line=%q", err, line)
 		}
-		types = append(types, ev.Type)
-		got++
-		if got == 4 {
-			break
-		}
+		events = append(events, ev)
 	}
-	want := []string{"message_start", "tool_call_start", "tool_call_end", "message_end"}
+	types := make([]string, 0, len(events))
+	for _, ev := range events {
+		types = append(types, ev.Type)
+	}
+	want := []string{"message_start", "tool_call_start", "tool_call_end", "message_end", "turn_end"}
 	if strings.Join(types, ",") != strings.Join(want, ",") {
 		t.Fatalf("want %v, got %v", want, types)
+	}
+	end := events[2]
+	if end.Tool != "remember" || end.OK == nil || !*end.OK || end.Args["text"] != "hi" {
+		t.Fatalf("tool_call_end = %+v, want remember ok with args", end)
+	}
+	if events[3].Text != "done" {
+		t.Fatalf("message_end text = %q, want done", events[3].Text)
+	}
+}
+
+func TestStart_RefusesNonLoopbackWithoutToken(t *testing.T) {
+	msgBus := bus.NewMessageBus()
+	defer msgBus.Close()
+	ch, err := NewChannel(config.WebSettings{Host: "0.0.0.0"}, msgBus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ch.Start(context.Background()); err == nil {
+		_ = ch.Stop(context.Background())
+		t.Fatal("Start on 0.0.0.0 without a token must fail closed")
+	}
+}
+
+func TestFactory_AppliesLoopbackDefaults(t *testing.T) {
+	cfg := config.DefaultConfig()
+	web := cfg.Channels.Get(config.ChannelWeb)
+	if web == nil {
+		t.Fatal("default config should declare a web channel")
+	}
+	if web.Enabled {
+		t.Fatal("web channel must be disabled by default")
+	}
+	decoded, err := web.GetDecoded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, ok := decoded.(*config.WebSettings)
+	if !ok || s.Host != "127.0.0.1" || s.Port != defaultPort {
+		t.Fatalf("default web settings = %+v", decoded)
 	}
 }

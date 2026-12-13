@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -60,9 +61,14 @@ type MemoryStore struct {
 	db          *sql.DB
 	agentID     string
 	embedding   *EmbeddingService
-	modelName   string // ONNX model name for VECTOR_EMBEDDING() SQL
-	lexicalMode string // "instr" (default), "text", or "off"
+	modelName   string        // ONNX model name for VECTOR_EMBEDDING() SQL
+	lexicalMode string        // "instr" (default), "text", or "off"
+	rev         atomic.Uint64 // bumped on every write; invalidates the system prompt cache
 }
+
+// Revision returns a counter that changes whenever memory is written through
+// this store, letting the agent's system prompt cache notice Oracle writes.
+func (ms *MemoryStore) Revision() uint64 { return ms.rev.Load() }
 
 // NewMemoryStore creates a new Oracle-backed memory store.
 func NewMemoryStore(db *sql.DB, agentID string, embedding *EmbeddingService) *MemoryStore {
@@ -123,6 +129,7 @@ func (ms *MemoryStore) ReadLongTerm() string {
 
 // WriteLongTerm stores a new long-term memory with embedding.
 func (ms *MemoryStore) WriteLongTerm(content string) error {
+	defer ms.rev.Add(1)
 	_, err := ms.Remember(content, defaultLongTermImportance, "long_term")
 	return err
 }
@@ -142,6 +149,7 @@ func (ms *MemoryStore) ReadToday() string {
 
 // AppendToday appends content to today's daily note.
 func (ms *MemoryStore) AppendToday(content string) error {
+	defer ms.rev.Add(1)
 	// Try to get existing today note
 	existing := ms.ReadToday()
 
@@ -259,6 +267,7 @@ func (ms *MemoryStore) GetMemoryContext() string {
 // Uses Oracle's in-database VECTOR_EMBEDDING() to compute the embedding inline.
 // Checks for near-duplicate memories before inserting to prevent clutter.
 func (ms *MemoryStore) Remember(text string, importance float64, category string) (string, error) {
+	defer ms.rev.Add(1)
 	// Check for near-duplicate memories before inserting
 	if existingID, updated := ms.deduplicateMemory(text, importance); updated {
 		return existingID, nil
@@ -756,6 +765,7 @@ var stopwords = map[string]bool{
 
 // Forget deletes a memory by ID.
 func (ms *MemoryStore) Forget(memoryID string) error {
+	defer ms.rev.Add(1)
 	result, err := ms.db.Exec(
 		"DELETE FROM PICO_MEMORIES WHERE memory_id = :1 AND agent_id = :2",
 		memoryID, ms.agentID,

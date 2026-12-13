@@ -1,3 +1,6 @@
+// Package web is PicoOraClaw's built-in browser chat UI: a single-page app
+// plus a small JSON/SSE API (chat, live tool events, sessions, Oracle memory
+// search and an Oracle dashboard).
 package web
 
 import (
@@ -10,9 +13,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jasperan/picooraclaw/pkg/agent"
 	"github.com/jasperan/picooraclaw/pkg/bus"
+	"github.com/jasperan/picooraclaw/pkg/channels"
 	"github.com/jasperan/picooraclaw/pkg/config"
+	runtimeevents "github.com/jasperan/picooraclaw/pkg/events"
 	"github.com/jasperan/picooraclaw/pkg/logger"
 )
 
@@ -40,28 +44,38 @@ type MemoryResult struct {
 }
 
 type Channel struct {
-	cfg      config.WebConfig
-	bus      *bus.MessageBus
-	broker   *EventBroker
-	server   *http.Server
+	*channels.BaseChannel
+
+	host  string
+	port  int
+	token string
+
+	broker *EventBroker
+	bridge *eventBridge
+
 	mu       sync.RWMutex
-	running  bool
+	server   *http.Server
 	addr     string
 	sessions SessionLister
 	memory   MemorySearcher
 	status   StatusProvider
+	eventSub runtimeevents.Subscription
 }
 
-func NewChannel(cfg config.WebConfig, msgBus *bus.MessageBus) (*Channel, error) {
+// NewChannel creates the web channel. Host/port are used as given (port 0
+// picks a free port); defaults are applied by the channel factory.
+func NewChannel(cfg config.WebSettings, msgBus *bus.MessageBus) (*Channel, error) {
 	c := &Channel{
-		cfg:    cfg,
-		bus:    msgBus,
-		broker: NewEventBroker(),
+		BaseChannel: channels.NewBaseChannel(config.ChannelWeb, cfg, msgBus, []string{"*"}),
+		host:        cfg.Host,
+		port:        cfg.Port,
+		token:       cfg.Token.String(),
+		broker:      NewEventBroker(),
+		sessions:    newMemorySessions(),
 	}
+	c.bridge = newEventBridge(c.broker, config.ChannelWeb)
 	return c, nil
 }
-
-func (c *Channel) Name() string { return "web" }
 
 // isLoopbackHost reports whether a configured bind host only exposes the local machine.
 // An empty host means "all interfaces" for net.Listen, so it is not loopback.
@@ -87,21 +101,20 @@ func (c *Channel) Start(ctx context.Context) error {
 	}
 
 	// Fail closed on the dangerous combination: authMiddleware skips authentication entirely when
-	// cfg.Token is empty (server.go), and the library default is Host "0.0.0.0", so enabling this
-	// channel without a token would publish the agent UI to the whole network with no access
-	// control. Set channels.web.token, or bind a loopback host.
-	if c.cfg.Token == "" && !isLoopbackHost(c.cfg.Host) {
+	// no token is set, so binding a non-loopback host without a token would publish the agent UI
+	// to the whole network with no access control.
+	if c.token == "" && !isLoopbackHost(c.host) {
 		return fmt.Errorf(
-			"web channel refuses to listen on %q without a token: set channels.web.token "+
+			"web channel refuses to listen on %q without a token: set channel_list.web.settings.token "+
 				"(PICOCLAW_CHANNELS_WEB_TOKEN) or bind 127.0.0.1 - the web UI has no other access control",
-			c.cfg.Host,
+			c.host,
 		)
 	}
 
 	mux := http.NewServeMux()
 	c.registerRoutes(mux)
 
-	addr := fmt.Sprintf("%s:%d", c.cfg.Host, c.cfg.Port)
+	addr := net.JoinHostPort(c.host, fmt.Sprint(c.port))
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return fmt.Errorf("web channel listen %s: %w", addr, err)
@@ -115,25 +128,42 @@ func (c *Channel) Start(ctx context.Context) error {
 	c.mu.Lock()
 	c.addr = ln.Addr().String()
 	c.server = srv
-	c.running = true
 	c.mu.Unlock()
+	c.SetRunning(true)
 
-	logger.InfoCF("web", "web channel listening", map[string]interface{}{"addr": c.addr})
+	c.bridge.channel = c.Name()
+	if src := currentEventSource(); src != nil {
+		sub, err := c.bridge.subscribe(context.Background(), src)
+		if err != nil {
+			logger.WarnCF("web", "runtime event subscription failed", map[string]any{"error": err.Error()})
+		} else {
+			c.mu.Lock()
+			c.eventSub = sub
+			c.mu.Unlock()
+		}
+	}
+
+	logger.InfoCF("web", "web channel listening", map[string]any{"addr": c.addr})
 
 	go func() {
-		defer c.setRunning(false)
+		defer c.SetRunning(false)
 		if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
-			logger.ErrorCF("web", "server error", map[string]interface{}{"error": err.Error()})
+			logger.ErrorCF("web", "server error", map[string]any{"error": err.Error()})
 		}
 	}()
 	return nil
 }
 
 func (c *Channel) Stop(ctx context.Context) error {
-	c.setRunning(false)
-	c.mu.RLock()
+	c.SetRunning(false)
+	c.mu.Lock()
 	srv := c.server
-	c.mu.RUnlock()
+	sub := c.eventSub
+	c.eventSub = nil
+	c.mu.Unlock()
+	if sub != nil {
+		_ = sub.Close()
+	}
 	if srv == nil {
 		return nil
 	}
@@ -142,54 +172,32 @@ func (c *Channel) Stop(ctx context.Context) error {
 	return srv.Shutdown(shutdownCtx)
 }
 
-func (c *Channel) Send(ctx context.Context, msg bus.OutboundMessage) error {
-	c.broker.Emit(Event{Type: "message_text", SessionID: msg.ChatID, Text: msg.Content, Timestamp: time.Now()})
-	return nil
+// Send delivers an agent reply to the browser as the end of the turn.
+func (c *Channel) Send(ctx context.Context, msg bus.OutboundMessage) ([]string, error) {
+	c.broker.Emit(Event{Type: "message_end", SessionID: msg.ChatID, Text: msg.Content, Timestamp: time.Now()})
+	return nil, nil
 }
 
-func (c *Channel) IsRunning() bool {
+func (c *Channel) Addr() string {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	return c.running
+	return c.addr
 }
 
-// IsAllowed returns true for all senders. The web channel is a trusted local
-// HTTP endpoint; access control is enforced at the transport layer (bind
-// address, auth middleware) rather than per-message.
-func (c *Channel) IsAllowed(senderID string) bool { return true }
-
-func (c *Channel) Addr() string { return c.addr }
-
-func (c *Channel) setRunning(v bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.running = v
-}
-
-// SetSessions attaches a session-store backend. Safe to call before Start().
-// When unset, GET returns an empty list and POST/DELETE return 503.
-func (c *Channel) SetSessions(s SessionLister) { c.sessions = s }
+// SetSessions attaches a session catalog. Safe to call before Start().
+func (c *Channel) SetSessions(s SessionLister) { c.mu.Lock(); c.sessions = s; c.mu.Unlock() }
 
 // SetMemory attaches a memory-search backend. Safe to call before Start().
 // When unset, /v1/memory returns an empty JSON array.
-func (c *Channel) SetMemory(m MemorySearcher) { c.memory = m }
+func (c *Channel) SetMemory(m MemorySearcher) { c.mu.Lock(); c.memory = m; c.mu.Unlock() }
 
-// Emit satisfies agent.EventEmitter by forwarding into the broker.
-func (c *Channel) Emit(e agent.Event) {
-	c.broker.Emit(Event{
-		Type:       string(e.Type),
-		SessionID:  e.SessionID,
-		MessageID:  e.MessageID,
-		ToolCallID: e.ToolCallID,
-		Tool:       e.ToolName,
-		Args:       e.Args,
-		Result:     e.Result,
-		OK:         e.OK,
-		Text:       e.Text,
-		Error:      e.Error,
-		Note:       e.Note,
-		Timestamp:  e.Timestamp,
-	})
+// SetStatus attaches a dashboard provider. Safe to call before Start().
+func (c *Channel) SetStatus(sp StatusProvider) { c.mu.Lock(); c.status = sp; c.mu.Unlock() }
+
+func (c *Channel) backends() (SessionLister, MemorySearcher, StatusProvider) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.sessions, c.memory, c.status
 }
 
 // muxForTest exposes the internal mux for tests only.
@@ -197,4 +205,40 @@ func (c *Channel) muxForTest() *http.ServeMux {
 	m := http.NewServeMux()
 	c.registerRoutes(m)
 	return m
+}
+
+// memorySessions is the default session catalog: web conversations live in
+// the agent's session store (Oracle when enabled); this only remembers the
+// titles of conversations opened in the UI during the process lifetime.
+type memorySessions struct {
+	mu    sync.Mutex
+	items []SessionInfo
+}
+
+func newMemorySessions() *memorySessions { return &memorySessions{} }
+
+func (m *memorySessions) ListSessions() []SessionInfo {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]SessionInfo(nil), m.items...)
+}
+
+func (m *memorySessions) CreateSession(title string) (SessionInfo, error) {
+	s := SessionInfo{ID: fmt.Sprintf("s_%d", time.Now().UnixNano()), Title: title, LastAt: time.Now().Unix()}
+	m.mu.Lock()
+	m.items = append([]SessionInfo{s}, m.items...)
+	m.mu.Unlock()
+	return s, nil
+}
+
+func (m *memorySessions) DeleteSession(id string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i, s := range m.items {
+		if s.ID == id {
+			m.items = append(m.items[:i], m.items[i+1:]...)
+			return nil
+		}
+	}
+	return fmt.Errorf("session %q not found", id)
 }

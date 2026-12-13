@@ -142,6 +142,25 @@ var migrations = []Migration{
 			return nil
 		},
 	},
+	{
+		Version: "1.4.0",
+		Apply: func(db *sql.DB) error {
+			// Upstream session scopes + aliases (agent/channel/account
+			// partitions) persisted next to PICO_SESSIONS.
+			_ = execTolerating(db, []string{"ORA-00955"},
+				`CREATE TABLE PICO_SESSION_META (
+					session_key VARCHAR2(255) PRIMARY KEY,
+					agent_id    VARCHAR2(64) NOT NULL,
+					scope       CLOB,
+					aliases     CLOB,
+					created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+					updated_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+				)`)
+			_ = execTolerating(db, []string{"ORA-00955", "ORA-01408"},
+				"CREATE INDEX IDX_PICO_SESSION_META_AGENT ON PICO_SESSION_META(agent_id)")
+			return nil
+		},
+	},
 }
 
 // applyMigrations applies every migration newer than the stored schema version,

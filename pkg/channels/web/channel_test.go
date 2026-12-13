@@ -9,7 +9,7 @@ import (
 )
 
 func TestNewChannel_StartsAndStops(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0, Token: ""}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 
@@ -33,7 +33,7 @@ func TestNewChannel_StartsAndStops(t *testing.T) {
 }
 
 func TestChannel_AddrDoubleStartDoubleStop(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0, Token: ""}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 

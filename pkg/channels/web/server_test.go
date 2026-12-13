@@ -12,16 +12,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jasperan/picooraclaw/pkg/agent"
 	"github.com/jasperan/picooraclaw/pkg/bus"
+	"github.com/jasperan/picooraclaw/pkg/channels"
 	"github.com/jasperan/picooraclaw/pkg/config"
 )
 
-// Compile-time check that *Channel satisfies agent.EventEmitter.
-var _ agent.EventEmitter = (*Channel)(nil)
+// Compile-time check that *Channel satisfies the upstream channel contract.
+var _ channels.Channel = (*Channel)(nil)
 
 func TestHandleEvents_StreamsSSE(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, err := NewChannel(cfg, msgBus)
@@ -37,12 +37,12 @@ func TestHandleEvents_StreamsSSE(t *testing.T) {
 	go func() {
 		time.Sleep(100 * time.Millisecond)
 		ok := true
-		ch.Emit(agent.Event{
-			Type: agent.EventToolCallStart, SessionID: "s1", MessageID: "m1",
-			ToolName: "remember", ToolCallID: "tc1", Timestamp: time.Now(),
+		ch.Broker().Emit(Event{
+			Type: "tool_call_start", SessionID: "s1", MessageID: "m1",
+			Tool: "remember", ToolCallID: "tc1", Timestamp: time.Now(),
 		})
-		ch.Emit(agent.Event{
-			Type: agent.EventToolCallEnd, SessionID: "s1", MessageID: "m1",
+		ch.Broker().Emit(Event{
+			Type: "tool_call_end", SessionID: "s1", MessageID: "m1",
 			ToolCallID: "tc1", Result: "ok", OK: &ok, Timestamp: time.Now(),
 		})
 	}()
@@ -88,7 +88,7 @@ func TestHandleChat_PublishesInboundToBus(t *testing.T) {
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	ch, err := NewChannel(cfg, msgBus)
 	if err != nil {
 		t.Fatal(err)
@@ -108,15 +108,17 @@ func TestHandleChat_PublishesInboundToBus(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
-	msg, ok := msgBus.ConsumeInbound(ctx)
-	if !ok {
+	var msg bus.InboundMessage
+	select {
+	case msg = <-msgBus.InboundChan():
+	case <-ctx.Done():
 		t.Fatal("expected inbound message on bus, got none")
 	}
-	if msg.Content != "hello" || msg.SessionKey != "s1" || msg.Channel != "web" {
+	if msg.Content != "hello" || msg.ChatID != "s1" || msg.Channel != "web" {
 		t.Fatalf("unexpected inbound: %+v", msg)
 	}
-	if _, has := msg.Metadata["workspace"]; has {
-		t.Errorf("expected no workspace key in metadata, got %v", msg.Metadata)
+	if _, has := msg.Context.Raw["workspace"]; has {
+		t.Errorf("expected no workspace key in raw context, got %v", msg.Context.Raw)
 	}
 }
 
@@ -141,7 +143,7 @@ func (f *fakeSessions) DeleteSession(id string) error {
 }
 
 func TestHandleSessions_ListCreateDelete(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, err := NewChannel(cfg, msgBus)
@@ -192,7 +194,7 @@ func TestHandleSessions_ListCreateDelete(t *testing.T) {
 }
 
 func TestHandleSessions_NoBackend_GetReturnsEmptyArray(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, err := NewChannel(cfg, msgBus)
@@ -219,7 +221,7 @@ func TestHandleSessions_NoBackend_GetReturnsEmptyArray(t *testing.T) {
 }
 
 func TestHandleSessions_DeleteMissingID_Returns400(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, err := NewChannel(cfg, msgBus)
@@ -243,7 +245,7 @@ func TestHandleSessions_DeleteMissingID_Returns400(t *testing.T) {
 }
 
 func TestHandleSessions_PostEmptyTitle_Returns400(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, err := NewChannel(cfg, msgBus)
@@ -266,7 +268,7 @@ func TestHandleSessions_PostEmptyTitle_Returns400(t *testing.T) {
 }
 
 func TestHandleSessions_PostMalformedJSON_Returns400(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, err := NewChannel(cfg, msgBus)
@@ -295,7 +297,7 @@ func (fakeMemory) Search(q string, n int) []MemoryResult {
 }
 
 func TestHandleMemory_Search(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, err := NewChannel(cfg, msgBus)
@@ -323,7 +325,7 @@ func TestHandleMemory_Search(t *testing.T) {
 }
 
 func TestHandleMemory_NoBackendReturnsEmptyArray(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, err := NewChannel(cfg, msgBus)
@@ -347,7 +349,7 @@ func TestHandleMemory_NoBackendReturnsEmptyArray(t *testing.T) {
 }
 
 func TestHandleMemory_MethodNotAllowed(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, err := NewChannel(cfg, msgBus)
@@ -369,7 +371,7 @@ func TestHandleMemory_MethodNotAllowed(t *testing.T) {
 }
 
 func TestHandleMemory_BadLimitFallsBackToDefault(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, err := NewChannel(cfg, msgBus)
@@ -393,7 +395,7 @@ func TestHandleMemory_BadLimitFallsBackToDefault(t *testing.T) {
 }
 
 func TestHandleMemory_NilResultsReturnsEmptyArray(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, err := NewChannel(cfg, msgBus)
@@ -421,7 +423,7 @@ type nilMemory struct{}
 func (nilMemory) Search(q string, n int) []MemoryResult { return nil }
 
 func TestAuthMiddleware_RejectsWrongToken(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0, Token: "secret"}
+	cfg := config.WebSettings{Host: "127.0.0.1", Token: *config.NewSecureString("secret")}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, _ := NewChannel(cfg, msgBus)
@@ -464,7 +466,7 @@ func TestAuthMiddleware_RejectsWrongToken(t *testing.T) {
 }
 
 func TestHandleUI_ServesHTML(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, err := NewChannel(cfg, msgBus)
@@ -495,7 +497,7 @@ func TestHandleUI_ServesHTML(t *testing.T) {
 }
 
 func TestHandleStatus_JSON(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, err := NewChannel(cfg, msgBus)
@@ -521,7 +523,7 @@ func TestHandleStatus_JSON(t *testing.T) {
 }
 
 func TestHandleStatus_EmptyWhenUnset(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, err := NewChannel(cfg, msgBus)
@@ -549,7 +551,7 @@ func (fakeStatus) Status() map[string]interface{} {
 }
 
 func TestBrowserGuard_RejectsCrossOriginAndSimpleRequests(t *testing.T) {
-	cfg := config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0}
+	cfg := config.WebSettings{Host: "127.0.0.1"}
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
 	ch, _ := NewChannel(cfg, msgBus)

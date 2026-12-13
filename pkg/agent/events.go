@@ -1,52 +1,59 @@
 package agent
 
-import "time"
+import (
+	"time"
 
-type EventType string
-
-const (
-	EventMessageStart  EventType = "message_start"
-	EventMessageEnd    EventType = "message_end"
-	EventToolCallStart EventType = "tool_call_start"
-	EventToolCallEnd   EventType = "tool_call_end"
-	EventError         EventType = "error"
-	EventAgentTick     EventType = "agent_tick"
+	runtimeevents "github.com/jasperan/picooraclaw/pkg/events"
 )
 
+// HookMeta contains correlation fields shared by agent hook requests and
+// runtime events emitted from turn processing.
+type HookMeta struct {
+	AgentID      string
+	TurnID       string
+	ParentTurnID string
+	SessionKey   string
+	Iteration    int
+	TracePath    string
+	Source       string
+	turnContext  *TurnContext
+}
+
+// EventKind is the legacy in-agent event kind alias kept for tests and
+// compatibility shims on top of the runtime event bus.
+type EventKind = runtimeevents.Kind
+
+const (
+	EventKindTurnStart              EventKind = runtimeevents.KindAgentTurnStart
+	EventKindTurnEnd                EventKind = runtimeevents.KindAgentTurnEnd
+	EventKindLLMRequest             EventKind = runtimeevents.KindAgentLLMRequest
+	EventKindLLMDelta               EventKind = runtimeevents.KindAgentLLMDelta
+	EventKindLLMResponse            EventKind = runtimeevents.KindAgentLLMResponse
+	EventKindLLMRetry               EventKind = runtimeevents.KindAgentLLMRetry
+	EventKindContextCompress        EventKind = runtimeevents.KindAgentContextCompress
+	EventKindSessionSummarize       EventKind = runtimeevents.KindAgentSessionSummarize
+	EventKindToolExecStart          EventKind = runtimeevents.KindAgentToolExecStart
+	EventKindToolExecEnd            EventKind = runtimeevents.KindAgentToolExecEnd
+	EventKindToolExecSkipped        EventKind = runtimeevents.KindAgentToolExecSkipped
+	EventKindSteeringInjected       EventKind = runtimeevents.KindAgentSteeringInjected
+	EventKindFollowUpQueued         EventKind = runtimeevents.KindAgentFollowUpQueued
+	EventKindInterruptReceived      EventKind = runtimeevents.KindAgentInterruptReceived
+	EventKindSubTurnSpawn           EventKind = runtimeevents.KindAgentSubTurnSpawn
+	EventKindSubTurnEnd             EventKind = runtimeevents.KindAgentSubTurnEnd
+	EventKindSubTurnResultDelivered EventKind = runtimeevents.KindAgentSubTurnResultDelivered
+	EventKindSubTurnOrphan          EventKind = runtimeevents.KindAgentSubTurnOrphan
+	EventKindError                  EventKind = runtimeevents.KindAgentError
+)
+
+// EventMeta is the legacy name for hook metadata.
+type EventMeta = HookMeta
+
+// Event is the legacy agent event envelope exposed by SubscribeEvents and a
+// handful of tests. Runtime code publishes pkg/events.Event internally.
 type Event struct {
-	Type       EventType      `json:"type"`
-	SessionID  string         `json:"session_id"`
-	MessageID  string         `json:"message_id,omitempty"`
-	ToolName   string         `json:"tool,omitempty"`
-	ToolCallID string         `json:"id,omitempty"`
-	Args       map[string]any `json:"args,omitempty"`
-	Result     string         `json:"result,omitempty"`
-	OK         *bool          `json:"ok,omitempty"`
-	Text       string         `json:"text,omitempty"`
-	Error      string         `json:"error,omitempty"`
-	Note       string         `json:"note,omitempty"`
-	Timestamp  time.Time      `json:"ts"`
-}
-
-type EventEmitter interface {
-	Emit(e Event)
-}
-
-type NoopEmitter struct{}
-
-func (NoopEmitter) Emit(Event) {}
-
-// MultiEmitter fans events out to several emitters, tolerating nil entries.
-type MultiEmitter struct {
-	Emitters []EventEmitter
-}
-
-// Emit forwards to every non-nil emitter.
-func (m MultiEmitter) Emit(e Event) {
-	for _, em := range m.Emitters {
-		if em == nil {
-			continue
-		}
-		em.Emit(e)
-	}
+	Kind    EventKind
+	Time    time.Time
+	Meta    EventMeta
+	Context *TurnContext
+	Payload any
 }

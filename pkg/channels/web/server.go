@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -37,7 +38,7 @@ func (c *Channel) registerRoutes(mux *http.ServeMux) {
 // application/json (a CORS "simple" request needs no preflight), and, when no token is configured,
 // any request whose Host header is not a loopback name (DNS rebinding).
 func (c *Channel) browserGuard(r *http.Request) (int, string) {
-	if c.cfg.Token == "" {
+	if c.token == "" {
 		host := r.Host
 		if h, _, err := net.SplitHostPort(host); err == nil {
 			host = h
@@ -67,8 +68,8 @@ func (c *Channel) authMiddleware(next http.Handler) http.Handler {
 			http.Error(w, msg, code)
 			return
 		}
-		if c.cfg.Token != "" {
-			if r.Header.Get("Authorization") != "Bearer "+c.cfg.Token {
+		if c.token != "" {
+			if r.Header.Get("Authorization") != "Bearer "+c.token {
 				http.Error(w, "unauthorized", http.StatusUnauthorized)
 				return
 			}
@@ -138,31 +139,35 @@ func (c *Channel) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	meta := map[string]string{}
+	mid := fmt.Sprintf("m_%d", time.Now().UnixNano())
+	inbound := bus.InboundContext{
+		Channel:   c.Name(),
+		ChatID:    req.SessionID,
+		ChatType:  "direct",
+		SenderID:  "web-user",
+		MessageID: mid,
+	}
 	if req.Workspace != "" {
-		meta["workspace"] = req.Workspace
+		inbound.Raw = map[string]string{"workspace": req.Workspace}
+	}
+	if err := c.HandleMessageWithContext(
+		context.WithoutCancel(r.Context()), req.SessionID, req.Text, nil, inbound,
+	); err != nil {
+		http.Error(w, "agent unavailable", http.StatusServiceUnavailable)
+		return
 	}
 
-	c.bus.PublishInbound(bus.InboundMessage{
-		Channel:    "web",
-		SenderID:   "web-user",
-		ChatID:     req.SessionID,
-		Content:    req.Text,
-		SessionKey: req.SessionID,
-		Metadata:   meta,
-	})
-
-	mid := fmt.Sprintf("m_%d", time.Now().UnixNano())
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusAccepted)
 	_ = json.NewEncoder(w).Encode(chatResponse{MessageID: mid})
 }
 func (c *Channel) handleSessions(w http.ResponseWriter, r *http.Request) {
+	sessions, _, _ := c.backends()
 	switch r.Method {
 	case http.MethodGet:
 		list := []SessionInfo{}
-		if c.sessions != nil {
-			list = c.sessions.ListSessions()
+		if sessions != nil {
+			list = sessions.ListSessions()
 		}
 		if list == nil {
 			list = []SessionInfo{}
@@ -170,7 +175,7 @@ func (c *Channel) handleSessions(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(list)
 	case http.MethodPost:
-		if c.sessions == nil {
+		if sessions == nil {
 			http.Error(w, "sessions not configured", http.StatusServiceUnavailable)
 			return
 		}
@@ -185,7 +190,7 @@ func (c *Channel) handleSessions(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "title required", http.StatusBadRequest)
 			return
 		}
-		s, err := c.sessions.CreateSession(body.Title)
+		s, err := sessions.CreateSession(body.Title)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -194,7 +199,7 @@ func (c *Channel) handleSessions(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(s)
 	case http.MethodDelete:
-		if c.sessions == nil {
+		if sessions == nil {
 			http.Error(w, "sessions not configured", http.StatusServiceUnavailable)
 			return
 		}
@@ -203,7 +208,7 @@ func (c *Channel) handleSessions(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "id required", http.StatusBadRequest)
 			return
 		}
-		if err := c.sessions.DeleteSession(id); err != nil {
+		if err := sessions.DeleteSession(id); err != nil {
 			http.Error(w, err.Error(), http.StatusNotFound)
 			return
 		}
@@ -219,7 +224,8 @@ func (c *Channel) handleMemory(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 
-	if c.memory == nil {
+	_, memory, _ := c.backends()
+	if memory == nil {
 		_, _ = w.Write([]byte("[]"))
 		return
 	}
@@ -233,7 +239,7 @@ func (c *Channel) handleMemory(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	results := c.memory.Search(q, limit)
+	results := memory.Search(q, limit)
 	if results == nil {
 		results = []MemoryResult{}
 	}

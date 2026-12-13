@@ -27,7 +27,7 @@ case "$ARCH" in
   aarch64) GOARCH="arm64" ;;
   *)       GOARCH="$ARCH" ;;
 esac
-wget -q "https://go.dev/dl/go1.24.0.linux-${GOARCH}.tar.gz" -O /tmp/go.tar.gz
+wget -q "https://go.dev/dl/go1.25.13.linux-${GOARCH}.tar.gz" -O /tmp/go.tar.gz
 rm -rf /usr/local/go
 tar -C /usr/local -xzf /tmp/go.tar.gz
 rm /tmp/go.tar.gz

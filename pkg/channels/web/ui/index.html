@@ -442,6 +442,7 @@ function openStream(){
     if (e.type === "message_end"){ $("typing").classList.remove("on"); setStreaming(false); renderMsg("assistant", e.text||""); }
     if (e.type === "tool_call_start"){ $("typing").classList.add("on"); setStreaming(true); }
     if (e.type === "tool_call_end"){ $("typing").classList.remove("on"); setStreaming(false); renderTool(e.tool||"tool", e.ok !== false, e.args, e.result); }
+    if (e.type === "turn_end"){ $("typing").classList.remove("on"); setStreaming(false); }
     if (e.type === "error"){ $("typing").classList.remove("on"); setStreaming(false); renderMsg("system", e.error||"gateway error", true); }
   };
   es.onerror = () => { /* EventSource reconnects with the cursor */ };

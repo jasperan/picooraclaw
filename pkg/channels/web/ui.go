@@ -37,12 +37,10 @@ func (c *Channel) handleStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	if c.status == nil {
+	_, _, status := c.backends()
+	if status == nil {
 		_, _ = w.Write([]byte("{}"))
 		return
 	}
-	_ = json.NewEncoder(w).Encode(c.status.Status())
+	_ = json.NewEncoder(w).Encode(status.Status())
 }
-
-// SetStatus attaches a dashboard provider. Safe to call before Start().
-func (c *Channel) SetStatus(sp StatusProvider) { c.status = sp }

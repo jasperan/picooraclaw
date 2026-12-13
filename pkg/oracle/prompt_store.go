@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync/atomic"
 
 	"github.com/jasperan/picooraclaw/pkg/logger"
 )
@@ -13,7 +15,11 @@ import (
 type PromptStore struct {
 	db      *sql.DB
 	agentID string
+	rev     atomic.Uint64 // bumped on SavePrompt; invalidates the system prompt cache
 }
+
+// Revision returns a counter that changes on every SavePrompt.
+func (ps *PromptStore) Revision() uint64 { return ps.rev.Load() }
 
 // NewPromptStore creates a new Oracle-backed prompt store.
 func NewPromptStore(db *sql.DB, agentID string) *PromptStore {
@@ -44,6 +50,7 @@ func (ps *PromptStore) LoadPrompt(name string) (string, error) {
 
 // SavePrompt upserts a prompt using MERGE INTO.
 func (ps *PromptStore) SavePrompt(name, content string) error {
+	defer ps.rev.Add(1)
 	_, err := ps.db.Exec(`
 		MERGE INTO PICO_PROMPTS p
 		USING (SELECT :1 AS prompt_name, :2 AS agent_id FROM DUAL) src
@@ -99,7 +106,7 @@ func (ps *PromptStore) SeedFromWorkspace(workspacePath string) error {
 		}
 
 		promptName := filename[:len(filename)-3] // Remove .md extension
-		if err := ps.SavePrompt(promptName, string(data)); err != nil {
+		if err := ps.SavePrompt(promptName, stripFrontmatter(string(data))); err != nil {
 			logger.WarnCF("oracle", "Failed to seed prompt", map[string]interface{}{
 				"file":  filename,
 				"error": err.Error(),
@@ -113,4 +120,19 @@ func (ps *PromptStore) SeedFromWorkspace(workspacePath string) error {
 		logger.InfoCF("oracle", "Seeded prompts from workspace", map[string]interface{}{"count": seeded})
 	}
 	return nil
+}
+
+// stripFrontmatter drops a leading YAML frontmatter block (upstream AGENT.md
+// carries name/description metadata that is not prompt text).
+func stripFrontmatter(content string) string {
+	normalized := strings.ReplaceAll(content, "\r\n", "\n")
+	if !strings.HasPrefix(normalized, "---\n") {
+		return content
+	}
+	rest := normalized[len("---\n"):]
+	end := strings.Index(rest, "\n---\n")
+	if end < 0 {
+		return content
+	}
+	return strings.TrimLeft(rest[end+len("\n---\n"):], "\n")
 }

@@ -6,7 +6,7 @@ services:
   picooraclaw-agent:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: docker/Dockerfile
     container_name: picooraclaw-agent
     profiles:
       - agent
@@ -32,7 +32,7 @@ services:
   picooraclaw-gateway:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: docker/Dockerfile
     container_name: picooraclaw-gateway
     restart: unless-stopped
     profiles:
@@ -44,7 +44,6 @@ services:
       - PICO_ORACLE_ENABLED=${PICO_ORACLE_ENABLED:-false}
       - PICO_ORACLE_HOST=${PICO_ORACLE_HOST:-oracle-db}
       - PICO_ORACLE_PASSWORD=${PICO_ORACLE_PASSWORD:-}
-    command: ["gateway"]
     depends_on:
       oracle-db:
         condition: service_healthy
