@@ -152,7 +152,7 @@ func (cb *ContextBuilder) GetMemoryStore() MemoryStoreInterface {
 }
 
 // loadStoredBootstrapFiles renders bootstrap prompts from the prompt store in
-// a stable (sorted) order so the cached system prompt is deterministic.
+// a stable order so the cached system prompt is deterministic.
 func (cb *ContextBuilder) loadStoredBootstrapFiles() string {
 	if cb.promptStore == nil {
 		return ""
@@ -161,14 +161,33 @@ func (cb *ContextBuilder) loadStoredBootstrapFiles() string {
 	if len(prompts) == 0 {
 		return ""
 	}
+	var sb strings.Builder
+	for _, name := range bootstrapPromptOrder(prompts) {
+		fmt.Fprintf(&sb, "## %s\n\n%s\n\n", name, prompts[name])
+	}
+	return sb.String()
+}
+
+// bootstrapPromptOrder returns prompt names in the same order as the
+// workspace-file path of LoadBootstrapFiles (AGENT(S), SOUL, USER, IDENTITY),
+// then any others alphabetically.
+func bootstrapPromptOrder(prompts map[string]string) []string {
+	rank := map[string]int{"AGENTS": 0, "AGENT": 1, "SOUL": 2, "USER": 3, "IDENTITY": 4}
 	names := make([]string, 0, len(prompts))
 	for name := range prompts {
 		names = append(names, name)
 	}
-	sort.Strings(names)
-	var sb strings.Builder
-	for _, name := range names {
-		fmt.Fprintf(&sb, "## %s\n\n%s\n\n", name, prompts[name])
-	}
-	return sb.String()
+	sort.Slice(names, func(i, j int) bool {
+		ri, iok := rank[names[i]]
+		rj, jok := rank[names[j]]
+		switch {
+		case iok && jok:
+			return ri < rj
+		case iok != jok:
+			return iok
+		default:
+			return names[i] < names[j]
+		}
+	})
+	return names
 }

@@ -37,8 +37,8 @@ func TestStorageBackends_MemoryAndPromptsFeedSystemPrompt(t *testing.T) {
 		t.Fatalf("system prompt missing Oracle memory:\n%s", prompt)
 	}
 	idx, soul := strings.Index(prompt, "## IDENTITY"), strings.Index(prompt, "## SOUL")
-	if idx < 0 || soul < 0 || idx > soul {
-		t.Fatalf("bootstrap prompts missing or unsorted:\n%s", prompt)
+	if idx < 0 || soul < 0 || soul > idx {
+		t.Fatalf("bootstrap prompts missing or out of order (SOUL before IDENTITY):\n%s", prompt)
 	}
 
 	// An Oracle write must invalidate the cached prompt even though no
@@ -58,5 +58,34 @@ func TestStorageBackends_DefaultsToFileStores(t *testing.T) {
 	}
 	if resolvePromptStore() != nil {
 		t.Fatal("prompt store should be nil without backends")
+	}
+}
+
+type orderedPromptStore map[string]string
+
+func (m orderedPromptStore) LoadBootstrapFiles() map[string]string { return m }
+
+func TestLoadBootstrapFilesFromPromptStoreIsStable(t *testing.T) {
+	cb := NewContextBuilder(t.TempDir())
+	cb.SetPromptStore(orderedPromptStore{
+		"IDENTITY": "i", "USER": "u", "SOUL": "s", "AGENT": "a", "ZETA": "z", "ALPHA": "x",
+	})
+
+	first := cb.LoadBootstrapFiles()
+	for i := 0; i < 50; i++ {
+		if got := cb.LoadBootstrapFiles(); got != first {
+			t.Fatalf("bootstrap prompt changed between calls:\n%q\n%q", first, got)
+		}
+	}
+
+	var order []string
+	for _, line := range strings.Split(first, "\n") {
+		if strings.HasPrefix(line, "## ") {
+			order = append(order, strings.TrimPrefix(line, "## "))
+		}
+	}
+	want := []string{"AGENT", "SOUL", "USER", "IDENTITY", "ALPHA", "ZETA"}
+	if strings.Join(order, ",") != strings.Join(want, ",") {
+		t.Fatalf("order = %v, want %v", order, want)
 	}
 }
