@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -151,5 +152,46 @@ func TestGate_SweepPrunesStaleEntries(t *testing.T) {
 	defer g.mu.Unlock()
 	if _, still := g.attempts["1.2.3.4"]; still {
 		t.Fatal("expected stale entry to be swept")
+	}
+}
+
+func TestHandleLogin_CookieAttributes(t *testing.T) {
+	g := NewGate("pw", "secret")
+	defer g.Stop()
+	w := httptest.NewRecorder()
+	g.HandleLogin(w, httptest.NewRequest("POST", "/api/login", strings.NewReader(`{"password":"pw"}`)))
+	cookies := w.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("login set %d cookies, want 1", len(cookies))
+	}
+	c := cookies[0]
+	if c.Name != "pwac_session" || c.Path != "/" || !c.HttpOnly || c.SameSite != http.SameSiteLaxMode {
+		t.Fatalf("cookie attributes: %+v", c)
+	}
+	if ttl := time.Until(c.Expires); ttl < 29*24*time.Hour || ttl > 30*24*time.Hour+time.Minute {
+		t.Fatalf("cookie lifetime %v, want about 30 days", ttl)
+	}
+	exp, sig, ok := strings.Cut(c.Value, ".")
+	if _, err := strconv.ParseInt(exp, 10, 64); !ok || err != nil || len(sig) != 64 {
+		t.Fatalf("cookie value %q is not <unix-expiry>.<hex hmac-sha256>", c.Value)
+	}
+}
+
+func TestGate_RejectsExpiredAndMalformedCookies(t *testing.T) {
+	g := NewGate("pw", "secret")
+	defer g.Stop()
+	_, otherSig, _ := strings.Cut(g.sign("1"), ".")
+	for name, value := range map[string]string{
+		"expired but correctly signed": g.sign(strconv.FormatInt(time.Now().Add(-time.Minute).Unix(), 10)),
+		"non-numeric expiry":           g.sign("tomorrow"),
+		"signature of another payload": "9999999999." + otherSig,
+		"no separator":                 "9999999999",
+		"empty":                        "",
+	} {
+		req, _ := http.NewRequest("GET", "/", nil)
+		req.AddCookie(&http.Cookie{Name: "pwac_session", Value: value})
+		if g.Authorized(req) {
+			t.Errorf("%s: cookie %q authorized the request", name, value)
+		}
 	}
 }

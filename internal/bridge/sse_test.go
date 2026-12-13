@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -65,5 +66,51 @@ loop:
 		if ev.Timestamp.IsZero() {
 			t.Errorf("event[%d] Timestamp is zero", i)
 		}
+	}
+}
+
+// Comment lines, other fields, blank data and undecodable data are skipped; the stream goes on.
+func TestSSE_SkipsUnusableLinesAndKeepsStreaming(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, ": keepalive\n\n")
+		fmt.Fprint(w, "event: ping\n")
+		fmt.Fprint(w, "data: {this is not json}\n\n")
+		fmt.Fprint(w, "data:\n\n")
+		fmt.Fprint(w, "data: {\"type\":\"message_start\",\"session_id\":\"s1\",\"message_id\":\"m1\"}\n\n")
+		fmt.Fprint(w, "data: [1,2,3]\n\n")
+		fmt.Fprint(w, "data: {\"type\":\"message_end\",\"session_id\":\"s1\",\"message_id\":\"m1\"}\n\n")
+	}))
+	defer srv.Close()
+
+	events := make(chan Event, 8)
+	err := mustClient(t, srv.URL, "").Stream(context.Background(), "s1", "", events)
+	close(events)
+	if !errors.Is(err, io.EOF) {
+		t.Fatalf("Stream = %v, want io.EOF once the upstream closes", err)
+	}
+	var types []string
+	for ev := range events {
+		types = append(types, ev.Type)
+	}
+	if got := strings.Join(types, ","); got != "message_start,message_end" {
+		t.Fatalf("delivered %q, want message_start,message_end", got)
+	}
+}
+
+func TestSSE_NonOKStatusIsAnError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		fmt.Fprint(w, "data: {\"type\":\"message_start\"}\n\n")
+	}))
+	defer srv.Close()
+
+	events := make(chan Event, 1)
+	err := mustClient(t, srv.URL, "").Stream(context.Background(), "s1", "", events)
+	if err == nil || !strings.Contains(err.Error(), "401") {
+		t.Fatalf("Stream = %v, want an error naming the 401", err)
+	}
+	if len(events) != 0 {
+		t.Fatal("an error response body must not be parsed as events")
 	}
 }
