@@ -11,13 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sipeed/picoclaw/pkg/bus"
-	"github.com/sipeed/picoclaw/pkg/constants"
-	runtimeevents "github.com/sipeed/picoclaw/pkg/events"
-	"github.com/sipeed/picoclaw/pkg/logger"
-	"github.com/sipeed/picoclaw/pkg/providers"
-	"github.com/sipeed/picoclaw/pkg/tools"
-	"github.com/sipeed/picoclaw/pkg/utils"
+	"github.com/jasperan/picooraclaw/pkg/bus"
+	"github.com/jasperan/picooraclaw/pkg/constants"
+	runtimeevents "github.com/jasperan/picooraclaw/pkg/events"
+	"github.com/jasperan/picooraclaw/pkg/logger"
+	"github.com/jasperan/picooraclaw/pkg/providers"
+	"github.com/jasperan/picooraclaw/pkg/tools"
+	"github.com/jasperan/picooraclaw/pkg/utils"
 )
 
 func toolErrorSummary(result *tools.ToolResult) string {

@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/sipeed/picoclaw/pkg/isolation"
+	"github.com/jasperan/picooraclaw/pkg/isolation"
 )
 
 var isolatedCommandTerminateDuration = 5 * time.Second

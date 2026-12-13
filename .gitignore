@@ -74,3 +74,76 @@ docker/data
 
 .omc/
 .worktrees/
+
+# --- PicoOraClaw (Oracle AI Database fork) ---
+# Project binaries
+/picooraclaw
+/picooraclaw-*
+!/picooraclaw-presentation.html
+
+# Runtime / user data directories
+.picooraclaw/
+
+# Personal workspace memory (prevent committing user-specific runtime data)
+workspace/memory/*.md
+!workspace/memory/.gitkeep
+
+# Editors / OS
+Thumbs.db
+*.swp
+*.swo
+
+# Claude Code project instructions (local only)
+CLAUDE.md
+
+# Removed upstream template; Oracle settings live in config.json / PICO_ORACLE_* env
+.env.example
+.serena/project.yml
+
+# Python bytecode (oci-genai proxy)
+__pycache__/
+*.pyc
+
+# Dogfood / QA output
+dogfood-output/
+.playwright-mcp/
+
+# Generated documentation (local reference only)
+TESTING_REPORT.md
+AGENT_HARNESS_ANNEX.md
+SKILLS_EXECUTION_SUMMARY.md
+docs/*.md
+!docs/README.md
+*_FEATURES.md
+*_ENHANCEMENTS.md
+*_REPORT.md
+task_plan.md
+findings.md
+progress.md
+
+# Agent skill/config directories (local only)
+.agents/
+.crush/
+.openhands/
+.serena/
+.omx/
+node_modules/
+
+# Generated content (local only)
+content/
+
+# Terraform local state / plugin cache (never commit)
+deploy/oci/.terraform/
+**/*.tfstate
+**/*.tfstate.backup
+
+# Remotion generated video / preview output (regenerable)
+remotion/out/
+
+# Agent conversation / runtime state (never tracked)
+.pi/goals/
+.pi/subagents/
+.codex
+.omo/
+.ckg/
+.smart_goal_state.json

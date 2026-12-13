@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipeed/picoclaw/pkg/bus"
-	"github.com/sipeed/picoclaw/pkg/config"
-	"github.com/sipeed/picoclaw/pkg/media"
+	"github.com/jasperan/picooraclaw/pkg/bus"
+	"github.com/jasperan/picooraclaw/pkg/config"
+	"github.com/jasperan/picooraclaw/pkg/media"
 )
 
 func TestNewDeltaChatChannel(t *testing.T) {
@@ -161,7 +161,7 @@ func TestResolveDataDir(t *testing.T) {
 		t.Errorf("explicit data dir = %q, want /explicit/dir", got)
 	}
 	home, _ := os.UserHomeDir()
-	want := filepath.Join(home, ".picoclaw", "deltachat", "mychan")
+	want := filepath.Join(home, ".picooraclaw", "deltachat", "mychan")
 	if got := resolveDataDir("", "mychan"); got != want {
 		t.Errorf("default data dir = %q, want %q", got, want)
 	}

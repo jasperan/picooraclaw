@@ -13,7 +13,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/sipeed/picoclaw/pkg/logger"
+	"github.com/jasperan/picooraclaw/pkg/logger"
 )
 
 // Config holds engine configuration.

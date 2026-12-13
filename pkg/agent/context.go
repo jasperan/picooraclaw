@@ -14,17 +14,18 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/sipeed/picoclaw/pkg/config"
-	"github.com/sipeed/picoclaw/pkg/logger"
-	"github.com/sipeed/picoclaw/pkg/providers"
-	"github.com/sipeed/picoclaw/pkg/skills"
-	"github.com/sipeed/picoclaw/pkg/utils"
+	"github.com/jasperan/picooraclaw/pkg/config"
+	"github.com/jasperan/picooraclaw/pkg/logger"
+	"github.com/jasperan/picooraclaw/pkg/providers"
+	"github.com/jasperan/picooraclaw/pkg/skills"
+	"github.com/jasperan/picooraclaw/pkg/utils"
 )
 
 type ContextBuilder struct {
 	workspace      string
 	skillsLoader   *skills.SkillsLoader
-	memory         *MemoryStore
+	memory         MemoryStoreInterface
+	promptStore    PromptStoreInterface // optional Oracle-backed bootstrap prompts
 	splitOnMarker  bool
 	agentDiscovery func(agentID string) []AgentDescriptor
 	promptRegistry *PromptRegistry
@@ -35,6 +36,7 @@ type ContextBuilder struct {
 	systemPromptMutex  sync.RWMutex
 	cachedSystemPrompt string
 	cachedAt           time.Time // max observed mtime across tracked paths at cache build time
+	revisionAtCache    uint64    // database-backed store revision at cache build time
 
 	// existedAtCache tracks which source file paths existed the last time the
 	// cache was built. This lets sourceFilesChanged detect files that are newly
@@ -116,7 +118,8 @@ func NewContextBuilder(workspace string) *ContextBuilder {
 	return &ContextBuilder{
 		workspace:      workspace,
 		skillsLoader:   skills.NewSkillsLoader(workspace, globalSkillsDir, builtinSkillsDir),
-		memory:         NewMemoryStore(workspace),
+		memory:         resolveMemoryStore(workspace),
+		promptStore:    resolvePromptStore(),
 		promptRegistry: NewPromptRegistry(),
 	}
 }
@@ -370,9 +373,11 @@ func (cb *ContextBuilder) BuildSystemPromptWithCache() string {
 	// rebuild. The alternative (baseline after build) risks caching stale
 	// content with a too-new baseline, making the staleness invisible.
 	baseline := cb.buildCacheBaseline()
+	revision := cb.storeRevision()
 	prompt := cb.BuildSystemPrompt()
 	cb.cachedSystemPrompt = prompt
 	cb.cachedAt = baseline.maxMtime
+	cb.revisionAtCache = revision
 	cb.existedAtCache = baseline.existed
 	cb.skillFilesAtCache = baseline.skillFiles
 
@@ -626,6 +631,11 @@ func (cb *ContextBuilder) sourceFilesChangedLocked() bool {
 		return true
 	}
 
+	// Oracle-backed memory/prompt writes do not touch workspace files.
+	if cb.storeRevision() != cb.revisionAtCache {
+		return true
+	}
+
 	// Check tracked source files (bootstrap + memory).
 	if slices.ContainsFunc(cb.sourcePaths(), cb.fileChangedSince) {
 		return true
@@ -743,6 +753,10 @@ func skillFilesChangedSince(skillRoots []string, filesAtCache map[string]time.Ti
 }
 
 func (cb *ContextBuilder) LoadBootstrapFiles() string {
+	if oracleBootstrap := cb.loadStoredBootstrapFiles(); oracleBootstrap != "" {
+		return oracleBootstrap
+	}
+
 	var sb strings.Builder
 
 	agentDefinition := cb.LoadAgentDefinition()

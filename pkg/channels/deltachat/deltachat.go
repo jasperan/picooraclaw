@@ -21,12 +21,12 @@ import (
 
 	"github.com/mdp/qrterminal/v3"
 
-	"github.com/sipeed/picoclaw/pkg/bus"
-	"github.com/sipeed/picoclaw/pkg/channels"
-	"github.com/sipeed/picoclaw/pkg/config"
-	"github.com/sipeed/picoclaw/pkg/identity"
-	"github.com/sipeed/picoclaw/pkg/logger"
-	"github.com/sipeed/picoclaw/pkg/media"
+	"github.com/jasperan/picooraclaw/pkg/bus"
+	"github.com/jasperan/picooraclaw/pkg/channels"
+	"github.com/jasperan/picooraclaw/pkg/config"
+	"github.com/jasperan/picooraclaw/pkg/identity"
+	"github.com/jasperan/picooraclaw/pkg/logger"
+	"github.com/jasperan/picooraclaw/pkg/media"
 )
 
 // chatTypeSingle is Delta Chat's Chattype::Single — a 1:1 direct chat.
@@ -1304,7 +1304,7 @@ func resolveDataDir(configured, channelName string) string {
 	if name == "" {
 		name = config.ChannelDeltaChat
 	}
-	return filepath.Join(home, ".picoclaw", "deltachat", name)
+	return filepath.Join(home, ".picooraclaw", "deltachat", name)
 }
 
 func expandHome(path string) string {

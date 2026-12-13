@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipeed/picoclaw/pkg/providers"
+	"github.com/jasperan/picooraclaw/pkg/providers"
 )
 
 // msgUser creates a user message.

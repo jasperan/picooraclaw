@@ -15,7 +15,8 @@ before:
     - sh -c 'if [ "${INCLUDE_ANDROID_BUNDLE:-}" = "true" ]; then make build-android-bundle; fi'
 
 builds:
-  - id: picoclaw
+  - id: picooraclaw
+    binary: picooraclaw
     env:
       - CGO_ENABLED=0
     tags:
@@ -23,10 +24,10 @@ builds:
       - stdjson
     ldflags:
       - -s -w
-      - -X github.com/sipeed/picoclaw/pkg/config.Version={{ .Version }}
-      - -X github.com/sipeed/picoclaw/pkg/config.GitCommit={{ .ShortCommit }}
-      - -X github.com/sipeed/picoclaw/pkg/config.BuildTime={{ .Date }}
-      - -X github.com/sipeed/picoclaw/pkg/config.GoVersion={{ with index .Env "GOVERSION" }}{{ . }}{{ else }}unknown{{ end }}
+      - -X github.com/jasperan/picooraclaw/pkg/config.Version={{ .Version }}
+      - -X github.com/jasperan/picooraclaw/pkg/config.GitCommit={{ .ShortCommit }}
+      - -X github.com/jasperan/picooraclaw/pkg/config.BuildTime={{ .Date }}
+      - -X github.com/jasperan/picooraclaw/pkg/config.GoVersion={{ with index .Env "GOVERSION" }}{{ . }}{{ else }}unknown{{ end }}
     goos:
       - linux
       - windows
@@ -46,7 +47,7 @@ builds:
       - "7"
     gomips:
       - softfloat
-    main: ./cmd/picoclaw
+    main: ./cmd/picooraclaw
     ignore:
       - goos: windows
         goarch: arm
@@ -66,10 +67,10 @@ builds:
       - stdjson
     ldflags:
       - -s -w
-      - -X github.com/sipeed/picoclaw/pkg/config.Version={{ .Version }}
-      - -X github.com/sipeed/picoclaw/pkg/config.GitCommit={{ .ShortCommit }}
-      - -X github.com/sipeed/picoclaw/pkg/config.BuildTime={{ .Date }}
-      - -X github.com/sipeed/picoclaw/pkg/config.GoVersion={{ with index .Env "GOVERSION" }}{{ . }}{{ else }}unknown{{ end }}
+      - -X github.com/jasperan/picooraclaw/pkg/config.Version={{ .Version }}
+      - -X github.com/jasperan/picooraclaw/pkg/config.GitCommit={{ .ShortCommit }}
+      - -X github.com/jasperan/picooraclaw/pkg/config.BuildTime={{ .Date }}
+      - -X github.com/jasperan/picooraclaw/pkg/config.GoVersion={{ with index .Env "GOVERSION" }}{{ . }}{{ else }}unknown{{ end }}
     goos:
       - linux
       - windows
@@ -101,14 +102,14 @@ builds:
         goarch: arm
 
 dockers_v2:
-  - id: picoclaw
+  - id: picooraclaw
     dockerfile: docker/Dockerfile.goreleaser
     extra_files:
       - docker/entrypoint.sh
     ids:
-      - picoclaw
+      - picooraclaw
     images:
-      - "ghcr.io/{{ .Env.GITHUB_REPOSITORY_OWNER }}/picoclaw"
+      - "ghcr.io/{{ .Env.GITHUB_REPOSITORY_OWNER }}/picooraclaw"
       - 'docker.io/{{ .Env.DOCKERHUB_IMAGE_NAME }}'
     tags:
       - '{{ if isEnvSet "NIGHTLY_BUILD" }}nightly{{ else }}{{ .Tag }}{{ end }}'
@@ -121,10 +122,10 @@ dockers_v2:
   - id: picoclaw-launcher
     dockerfile: docker/Dockerfile.goreleaser.launcher
     ids:
-      - picoclaw
+      - picooraclaw
       - picoclaw-launcher
     images:
-      - "ghcr.io/{{ .Env.GITHUB_REPOSITORY_OWNER }}/picoclaw"
+      - "ghcr.io/{{ .Env.GITHUB_REPOSITORY_OWNER }}/picooraclaw"
       - 'docker.io/{{ .Env.DOCKERHUB_IMAGE_NAME }}'
     tags:
       - '{{ if isEnvSet "NIGHTLY_BUILD" }}nightly-launcher{{ else }}{{ .Tag }}-launcher{{ end }}'
@@ -138,7 +139,7 @@ notarize:
   macos:
     - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
       ids:
-        - picoclaw
+        - picooraclaw
         - picoclaw-launcher
       sign:
         certificate: "{{.Env.MACOS_SIGN_P12}}"
@@ -166,21 +167,21 @@ archives:
         formats: [zip]
 
 nfpms:
-  - id: picoclaw
+  - id: picooraclaw
     ids:
-      - picoclaw
+      - picooraclaw
       - picoclaw-launcher
-    package_name: picoclaw
+    package_name: picooraclaw
     file_name_template: >-
       {{ .PackageName }}_
       {{- if eq .Arch "amd64" }}x86_64
       {{- else if eq .Arch "arm64" }}aarch64
       {{- else if eq .Arch "arm" }}armv{{ .Arm }}
       {{- else }}{{ .Arch }}{{ end }}
-    vendor: picoclaw
-    homepage: https://github.com/{{ .Env.GITHUB_REPOSITORY_OWNER }}/picoclaw
-    maintainer: picoclaw contributors
-    description: picoclaw - a tool for managing and running tasks
+    vendor: jasperan
+    homepage: https://github.com/{{ .Env.GITHUB_REPOSITORY_OWNER }}/picooraclaw
+    maintainer: picooraclaw contributors
+    description: picooraclaw - personal AI agent with Oracle AI Database memory
     license: MIT
     formats:
       - rpm

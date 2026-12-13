@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipeed/picoclaw/pkg/auth"
-	"github.com/sipeed/picoclaw/pkg/config"
-	ppid "github.com/sipeed/picoclaw/pkg/pid"
-	"github.com/sipeed/picoclaw/web/backend/utils"
+	"github.com/jasperan/picooraclaw/pkg/auth"
+	"github.com/jasperan/picooraclaw/pkg/config"
+	ppid "github.com/jasperan/picooraclaw/pkg/pid"
+	"github.com/jasperan/picooraclaw/web/backend/utils"
 )
 
 func startLongRunningProcess(t *testing.T) *exec.Cmd {

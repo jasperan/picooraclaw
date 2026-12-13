@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sipeed/picoclaw/pkg/config"
-	runtimeevents "github.com/sipeed/picoclaw/pkg/events"
-	"github.com/sipeed/picoclaw/pkg/logger"
+	"github.com/jasperan/picooraclaw/pkg/config"
+	runtimeevents "github.com/jasperan/picooraclaw/pkg/events"
+	"github.com/jasperan/picooraclaw/pkg/logger"
 )
 
 const (

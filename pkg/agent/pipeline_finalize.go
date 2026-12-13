@@ -5,9 +5,9 @@ package agent
 import (
 	"context"
 
-	"github.com/sipeed/picoclaw/pkg/bus"
-	runtimeevents "github.com/sipeed/picoclaw/pkg/events"
-	"github.com/sipeed/picoclaw/pkg/providers"
+	"github.com/jasperan/picooraclaw/pkg/bus"
+	runtimeevents "github.com/jasperan/picooraclaw/pkg/events"
+	"github.com/jasperan/picooraclaw/pkg/providers"
 )
 
 // Finalize handles turn finalization, either:

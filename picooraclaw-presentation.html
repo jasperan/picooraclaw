@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PicoOraClaw - Ultra-lightweight Oracle AI Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ========== BASE ========== */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bench-0: #100f0d;   /* deepest: header bars, code */
+  --bench-1: #161513;   /* page */
+  --bench-2: #1c1a18;   /* panel */
+  --bench-3: #232120;   /* raised */
+  --line: rgba(239, 233, 222, 0.09);
+  --line-2: rgba(239, 233, 222, 0.16);
+  --fg: #efe9de;
+  --fg-2: #aaa398;
+  --fg-3: #8a847a;
+  --accent: #c74634;
+  --ok: #4cc38a;
+  --sans: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --display: "Syne", var(--sans);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal, .reveal * { transition: none !important; animation: none !important; }
+}
+
+body {
+  font-family: var(--sans);
+  background: var(--bench-1);
+  color: var(--fg);
+  overflow-x: hidden;
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ========== SLIDE ========== */
+.slide {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  scroll-snap-align: start;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 64px;
+}
+
+.slide > .reveal {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  text-align: left;
+}
+
+/* signature: the console's 3px status rule, on the content block */
+.slide > .reveal {
+  position: relative;
+  padding-left: 32px;
+}
+.slide > .reveal::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  border-radius: 2px;
+  background: rgba(199, 70, 52, 0.45);
+}
+
+.section-divider > .reveal::before { background: var(--accent); }
+
+/* ========== TYPE ========== */
+h1, h2, h3 {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+}
+
+h1 { font-size: clamp(40px, 5.4vw, 76px); }
+h2 { font-size: clamp(30px, 3.6vw, 46px); }
+h3 { font-size: clamp(20px, 2vw, 26px); letter-spacing: 0; }
+
+p, li { font-size: 17px; line-height: 1.65; }
+
+code, .mono { font-family: var(--mono); }
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--fg-3);
+  margin-bottom: 16px;
+}
+
+/* accents: one colour, used once per slide */
+.electric, .lime, .cyan, .green { color: var(--accent); }
+
+.subtitle {
+  font-size: 16px;
+  color: var(--fg-2);
+  margin-top: 12px;
+  max-width: 72ch;
+}
+
+.tagline {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(22px, 2.4vw, 32px);
+  line-height: 1.3;
+  color: var(--fg);
+  margin-top: 24px;
+  max-width: 20ch;
+}
+
+/* ========== SLIDE NUMBER ========== */
+.slide-number {
+  position: absolute;
+  bottom: 24px;
+  right: 32px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========== SECTION DIVIDER ========== */
+.section-divider { background: var(--bench-0); }
+
+.section-divider .section-num {
+  position: static;
+  display: block;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  margin: 0 auto 20px;
+  width: 100%;
+  max-width: 1120px;
+  padding-left: 32px;
+}
+
+.section-divider h2 {
+  font-size: clamp(34px, 4.6vw, 60px);
+  text-transform: none;
+  letter-spacing: -0.02em;
+}
+
+.section-bar { display: none; }
+
+/* ========== FIGURES (replaces stat cards) ========== */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 48px;
+  margin-top: 40px;
+  width: 100%;
+  max-width: 900px;
+}
+
+.stat-card {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line-2);
+  border-radius: 0;
+  padding: 20px 0 24px;
+  text-align: left;
+}
+
+.stat-card .number {
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: clamp(30px, 3.2vw, 44px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-card:first-child .number { color: var(--accent); }
+
+.stat-card .label {
+  font-size: 13px;
+  color: var(--fg-3);
+  margin-top: 6px;
+}
+
+/* ========== INDEX LISTS (replaces card grids) ========== */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(232px, 1fr));
+  gap: 0 40px;
+  margin-top: 32px;
+  width: 100%;
+  max-width: 1000px;
+}
+
+.card {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 12px 0 14px;
+  text-align: left;
+  transition: border-color 0.16s var(--ease);
+}
+
+.card:hover { border-color: var(--line-2); }
+
+.card .card-title {
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--fg);
+  letter-spacing: 0.01em;
+}
+
+.card .card-desc {
+  font-size: 13px;
+  color: var(--fg-3);
+  margin-top: 2px;
+}
+
+/* ========== CODE ========== */
+.code-block {
+  background: var(--bench-0);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 20px 24px;
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.8;
+  max-width: 900px;
+  width: 100%;
+  margin-top: 24px;
+  overflow-x: auto;
+  color: var(--fg-2);
+}
+
+.code-block .keyword { color: var(--accent); }
+.code-block .type { color: var(--fg); }
+.code-block .string { color: var(--fg-2); }
+.code-block .comment { color: var(--fg-3); }
+.code-block .func { color: var(--fg); }
+
+/* ========== FEATURE LIST ========== */
+.feature-list {
+  list-style: none;
+  text-align: left;
+  max-width: 860px;
+  margin-top: 32px;
+}
+
+.feature-list li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  color: var(--fg-2);
+}
+
+.feature-list li:last-child { border-bottom: 0; }
+
+.feature-list strong {
+  font-weight: 500;
+  color: var(--fg);
+}
+
+/* ========== TWO COLUMNS ========== */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 64px;
+  width: 100%;
+  max-width: 1000px;
+  margin-top: 32px;
+  text-align: left;
+}
+
+.two-col .col-title {
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--fg-3);
+  text-transform: none;
+  margin-bottom: 4px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.two-col .feature-list { margin-top: 0; }
+
+/* ========== TAGS (replaces pills) ========== */
+.badge {
+  display: inline;
+  background: none;
+  color: var(--fg-2);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  padding: 0;
+  border-radius: 0;
+  margin: 0;
+}
+
+.badge + .badge::before {
+  content: " / ";
+  color: var(--fg-3);
+}
+
+.badge.lime, .badge.cyan { background: none; color: var(--fg-2); }
+
+/* ========== TABLE ========== */
+.schema-table {
+  width: 100%;
+  max-width: 900px;
+  border-collapse: collapse;
+  margin-top: 32px;
+  font-size: 14px;
+}
+
+.schema-table th {
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  background: none;
+  color: var(--fg-3);
+  padding: 0 16px 10px 0;
+  border-bottom: 1px solid var(--line-2);
+  text-align: left;
+}
+
+.schema-table td {
+  padding: 11px 16px 11px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--fg-2);
+}
+
+.schema-table td:first-child {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+.schema-table tr:last-child td { border-bottom: 0; }
+.schema-table tr:nth-child(even) { background: none; }
+
+/* ========== FLOW ========== */
+.flow {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+  align-items: end;
+  justify-content: start;
+  gap: 16px;
+  margin-top: 40px;
+  max-width: 900px;
+}
+
+.flow-box {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line-2);
+  border-radius: 0;
+  padding: 14px 0 0;
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: 15px;
+  text-align: left;
+  color: var(--fg);
+  line-height: 1.4;
+}
+
+.flow-arrow {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--fg-3);
+  padding-bottom: 2px;
+}
+
+/* ========== CTA ========== */
+.cta-box {
+  background: var(--bench-0);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 24px;
+  max-width: 700px;
+  margin-top: 32px;
+}
+
+.cta-box code {
+  display: block;
+  background: none;
+  padding: 6px 0;
+  border-radius: 0;
+  margin: 0;
+  font-size: 14px;
+  color: var(--fg-2);
+  word-break: break-all;
+}
+
+.cta-box p { color: var(--fg-2); margin-bottom: 12px; font-size: 15px; }
+
+/* ========== PRODUCT PREVIEW ========== */
+.console {
+  width: 100%;
+  background: var(--bench-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  font-family: var(--sans);
+  text-align: left;
+}
+.console-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--bench-0);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--fg-3);
+}
+.console-bar .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.console-bar .name { color: var(--fg); font-family: var(--mono); font-size: 12px; }
+.console-bar .right { margin-left: auto; font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; }
+.console-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.console-body .line {
+  font-size: 12.5px;
+  line-height: 1.5;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  color: var(--fg-2);
+}
+.console-body .line.user {
+  align-self: flex-end;
+  max-width: 82%;
+  background: var(--bench-3);
+  border-color: var(--line-2);
+  color: var(--fg);
+}
+.console-body .line.agent { max-width: 96%; color: var(--fg); }
+.console-body .tool-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid var(--ok);
+  font: 11px/1.6 var(--mono);
+  color: var(--fg-3);
+}
+.console-body .tool-row .ok { color: var(--ok); font-size: 10px; letter-spacing: 0.06em; }
+.console-body .tool-row .tname { color: var(--fg); }
+.console-input {
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--fg-3);
+}
+.console-input .caret {
+  display: inline-block;
+  width: 1px;
+  height: 12px;
+  background: var(--fg-2);
+  margin-left: 2px;
+  vertical-align: -2px;
+}
+
+/* ========== TITLE LAYOUT ========== */
+.title-slide > .reveal {
+  display: grid;
+  grid-template-columns: 1.02fr 0.98fr;
+  gap: 64px;
+  align-items: center;
+}
+.title-slide .title-copy { min-width: 0; }
+.title-slide .title-preview { min-width: 0; }
+
+/* ========== SMALL PARTS ========== */
+.brand-b { color: var(--accent); }
+.meta-line { margin-top: 32px; font-size: 12px; }
+.narrow { max-width: 760px; }
+.tag-row { margin-top: 24px; }
+.stat-card .number.word { font-size: clamp(20px, 2vw, 28px); letter-spacing: 0; }
+.flow-box .step {
+  display: block;
+  font: 11px/1.6 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--fg-3);
+  margin: 0 0 6px;
+}
+.flow-box span { display: inline; }
+.sisters { margin-top: 40px; }
+.sisters p { color: var(--fg-3); font-size: 13px; margin-bottom: 12px; }
+.colophon {
+  margin-top: 48px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: var(--fg-3);
+}
+
+/* ========== NAV DOTS ========== */
+#nav-dots {
+  position: fixed;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 1000;
+}
+
+.nav-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fg-3);
+  opacity: 0.35;
+  cursor: pointer;
+  transition: opacity 0.16s var(--ease), background-color 0.16s var(--ease);
+  border: none;
+  padding: 0;
+}
+
+.nav-dot.active { opacity: 1; background: var(--accent); }
+.nav-dot:hover { opacity: 0.7; }
+
+/* ========== REVEAL ========== */
+.reveal {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.24s var(--ease), transform 0.24s var(--ease);
+}
+
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* ========== RESPONSIVE ========== */
+@media (max-height: 760px) {
+  .slide { padding: 40px 56px; }
+  h2 { font-size: clamp(26px, 3vw, 38px); }
+  .card { padding: 9px 0 10px; }
+  .card .card-title { font-size: 13px; }
+  .code-block { padding: 16px 20px; padding-top: 16px; font-size: 11.5px; line-height: 1.7; }
+  .stat-grid { margin-top: 24px; }
+  .stat-card { padding: 14px 0 16px; }
+  .feature-list li { padding: 9px 0; font-size: 15px; }
+  .card-grid { margin-top: 20px; }
+}
+
+@media (max-height: 600px) {
+  .slide { padding: 28px 48px; }
+  h1 { font-size: clamp(30px, 4vw, 48px); }
+  h2 { font-size: clamp(22px, 2.6vw, 30px); }
+  .subtitle, p, li { font-size: 14px; }
+  .tagline { font-size: 18px; margin-top: 12px; }
+  .stat-card .number { font-size: clamp(22px, 2.4vw, 30px); }
+  .card { padding: 7px 0 8px; }
+  .card .card-desc { font-size: 12px; }
+  .console-body { gap: 6px; padding: 12px; }
+  .console-body .line { font-size: 11.5px; padding: 6px 8px; }
+}
+
+@media (max-width: 900px) {
+  .slide { padding: 40px 24px; }
+  .slide > .reveal { padding-left: 20px; }
+  .section-divider .section-num { padding-left: 20px; }
+  .title-slide > .reveal { grid-template-columns: 1fr; gap: 32px; }
+  .title-slide .title-preview { display: none; }
+  .stat-grid { grid-template-columns: repeat(2, 1fr); gap: 0 24px; }
+  .two-col { grid-template-columns: 1fr; gap: 0; }
+  .flow { grid-template-columns: 1fr; gap: 8px; }
+  .flow-arrow { display: none; }
+  #nav-dots { display: none; }
+  .slide-number { right: 24px; bottom: 16px; }
+}
+
+</style>
+</head>
+<body>
+
+<nav id="nav-dots"></nav>
+
+<!-- ==================== SLIDE 1: TITLE ==================== -->
+<section class="slide title-slide" data-title="Title">
+  <div class="reveal">
+    <div class="title-copy">
+      <p class="eyebrow">Go agent &middot; Oracle AI Database</p>
+      <h1><span class="brand-b">Pico</span>OraClaw</h1>
+      <p class="tagline">A 10 MB Go agent whose memory lives in your own Oracle AI Database.</p>
+      <p class="subtitle">Runs on a board or in a terminal, with a single-file web console on the gateway. Nothing leaves the database.</p>
+      <p class="meta-line"><span class="badge">Go</span><span class="badge">~10 MB</span><span class="badge">MIT OR Apache-2.0</span></p>
+    </div>
+    <div class="title-preview">
+      <div class="console">
+        <div class="console-bar"><span class="dot"></span><span class="name">PicoOraClaw</span><span class="right">gateway</span></div>
+        <div class="console-body">
+          <div class="line user">What is the bench sensor reading?</div>
+          <div class="line agent">Bus 3, 0x76: 22.4 &deg;C and 41% humidity. Inside the 18&ndash;24 &deg;C band you set yesterday.</div>
+          <div class="tool-row"><span class="ok">OK</span><span class="tname">i2c_read</span><span>bus 3 &middot; 0x76 &middot; 0xFA</span></div>
+          <div class="tool-row"><span class="ok">OK</span><span class="tname">recall</span><span>"bench range" &rarr; 0.94</span></div>
+        </div>
+        <div class="console-input">Message the agent<span class="caret"></span></div>
+      </div>
+    </div>
+  </div>
+  <span class="slide-number">1</span>
+</section>
+
+<!-- ==================== SLIDE 2: THE PITCH ==================== -->
+<section class="slide" data-title="The Pitch">
+  <div class="reveal">
+    <h2>By the Numbers</h2>
+    <p class="subtitle">Counted in the repository: Go sources, packages, binary size, tools, channels, providers.</p>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="number">27K</div>
+        <div class="label">Lines of Go</div>
+      </div>
+      <div class="stat-card">
+        <div class="number">23</div>
+        <div class="label">Packages</div>
+      </div>
+      <div class="stat-card">
+        <div class="number">~10MB</div>
+        <div class="label">Binary Size</div>
+      </div>
+      <div class="stat-card">
+        <div class="number">15</div>
+        <div class="label">Built-in Tools</div>
+      </div>
+      <div class="stat-card">
+        <div class="number">10</div>
+        <div class="label">Channels</div>
+      </div>
+      <div class="stat-card">
+        <div class="number">6</div>
+        <div class="label">LLM Providers</div>
+      </div>
+    </div>
+  </div>
+  <span class="slide-number">2</span>
+</section>
+
+<!-- ==================== SLIDE 3: WHY ORACLE ==================== -->
+<section class="slide" data-title="Why Oracle">
+  <div class="reveal">
+    <h2>Why <span>Oracle AI Database</span>?</h2>
+    <ul class="feature-list">
+      <li><strong>In-database ONNX embeddings</strong> : vector generation without external services</li>
+      <li><strong>AI Vector Search</strong> : native COSINE similarity on 384-dim vectors</li>
+      <li><strong>ACID transactions</strong> : real durability for agent memory and state</li>
+      <li><strong>Multi-agent isolation</strong> : session/workspace separation at the DB level</li>
+      <li><strong>Graceful fallback</strong> : no Oracle? Falls back to local file-based storage</li>
+    </ul>
+  </div>
+  <span class="slide-number">3</span>
+</section>
+
+<!-- ==================== SLIDE 4: ARCHITECTURE ==================== -->
+<section class="slide" data-title="Architecture">
+  <div class="reveal">
+    <h2>23 Packages in <span>pkg/</span></h2>
+    <div class="card-grid">
+      <div class="card"><div class="card-title">agent</div><div class="card-desc">Core loop</div></div>
+      <div class="card"><div class="card-title">providers</div><div class="card-desc">LLM backends</div></div>
+      <div class="card"><div class="card-title">tools</div><div class="card-desc">15 built-in</div></div>
+      <div class="card"><div class="card-title">channels</div><div class="card-desc">10 inputs</div></div>
+      <div class="card"><div class="card-title">oracle</div><div class="card-desc">DB layer</div></div>
+      <div class="card"><div class="card-title">skills</div><div class="card-desc">SKILL.md</div></div>
+      <div class="card"><div class="card-title">config</div><div class="card-desc">Env/YAML</div></div>
+      <div class="card"><div class="card-title">bus</div><div class="card-desc">Event bus</div></div>
+      <div class="card"><div class="card-title">session</div><div class="card-desc">Session mgmt</div></div>
+      <div class="card"><div class="card-title">state</div><div class="card-desc">Persistence</div></div>
+      <div class="card"><div class="card-title">cron</div><div class="card-desc">Scheduling</div></div>
+      <div class="card"><div class="card-title">heartbeat</div><div class="card-desc">Proactive exec</div></div>
+      <div class="card"><div class="card-title">voice</div><div class="card-desc">Audio I/O</div></div>
+      <div class="card"><div class="card-title">health</div><div class="card-desc">Health checks</div></div>
+      <div class="card"><div class="card-title">auth</div><div class="card-desc">Authentication</div></div>
+      <div class="card"><div class="card-title">migrate</div><div class="card-desc">DB migrations</div></div>
+      <div class="card"><div class="card-title">devices</div><div class="card-desc">HW interface</div></div>
+    </div>
+  </div>
+  <span class="slide-number">4</span>
+</section>
+
+<!-- ==================== SLIDE 5: SECTION - AGENT CORE ==================== -->
+<section class="slide section-divider" data-title="Agent Core">
+  <span class="section-num">01</span>
+  <div class="reveal">
+    <h2>Agent Core</h2>
+  </div>
+  <span class="slide-number">5</span>
+</section>
+
+<!-- ==================== SLIDE 6: AGENT LOOP ==================== -->
+<section class="slide" data-title="Agent Loop">
+  <div class="reveal">
+    <h2>The Agent Loop</h2>
+    <div class="flow">
+      <div class="flow-box"><span class="step">01</span>Context builder</div>
+      <span class="flow-arrow">&rarr;</span>
+      <div class="flow-box"><span class="step">02</span>LLM call</div>
+      <span class="flow-arrow">&rarr;</span>
+      <div class="flow-box"><span class="step">03</span>Tool execution</div>
+      <span class="flow-arrow">&rarr;</span>
+      <div class="flow-box"><span class="step">04</span>Response dispatch</div>
+    </div>
+    <div class="code-block">
+      <span class="comment">// Managed by session, state, and memory managers</span><br>
+      <span class="keyword">for</span> {<br>
+      &nbsp;&nbsp;ctx := <span class="func">buildContext</span>(session, memory, skills)<br>
+      &nbsp;&nbsp;resp := <span class="func">llm.Complete</span>(ctx)<br>
+      &nbsp;&nbsp;<span class="keyword">if</span> resp.ToolCalls != <span class="keyword">nil</span> {<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;results := <span class="func">executeTool</span>(resp.ToolCalls)<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="func">appendResults</span>(ctx, results)<br>
+      &nbsp;&nbsp;} <span class="keyword">else</span> {<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="func">channel.Send</span>(resp.Message)<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">break</span><br>
+      &nbsp;&nbsp;}<br>
+      }
+    </div>
+  </div>
+  <span class="slide-number">6</span>
+</section>
+
+<!-- ==================== SLIDE 7: SECTION - CHANNELS ==================== -->
+<section class="slide section-divider" data-title="Channels">
+  <span class="section-num">02</span>
+  <div class="reveal">
+    <h2>Channels</h2>
+  </div>
+  <span class="slide-number">7</span>
+</section>
+
+<!-- ==================== SLIDE 8: 10 CHANNELS ==================== -->
+<section class="slide" data-title="10 Channels">
+  <div class="reveal">
+    <h2>10 Input <span>Channels</span></h2>
+    <div class="card-grid">
+      <div class="card"><div class="card-title">Telegram</div></div>
+      <div class="card"><div class="card-title">Discord</div></div>
+      <div class="card"><div class="card-title">Slack</div></div>
+      <div class="card"><div class="card-title">DingTalk</div></div>
+      <div class="card"><div class="card-title">LINE</div></div>
+      <div class="card"><div class="card-title">Feishu</div></div>
+      <div class="card"><div class="card-title">QQ</div></div>
+      <div class="card"><div class="card-title">WhatsApp</div></div>
+      <div class="card"><div class="card-title">MaixCAM</div><div class="card-desc">Camera input on device</div></div>
+      <div class="card"><div class="card-title">OneBot</div></div>
+    </div>
+  </div>
+  <span class="slide-number">8</span>
+</section>
+
+<!-- ==================== SLIDE 9: SECTION - TOOLS ==================== -->
+<section class="slide section-divider" data-title="Tools">
+  <span class="section-num">03</span>
+  <div class="reveal">
+    <h2>Tools</h2>
+  </div>
+  <span class="slide-number">9</span>
+</section>
+
+<!-- ==================== SLIDE 10: 15 TOOLS ==================== -->
+<section class="slide" data-title="15 Tools">
+  <div class="reveal">
+    <h2>15 Built-in <span>Tools</span></h2>
+    <div class="card-grid">
+      <div class="card"><div class="card-title">Remember</div><div class="card-desc">Oracle-backed</div></div>
+      <div class="card"><div class="card-title">Recall</div><div class="card-desc">Vector search</div></div>
+      <div class="card"><div class="card-title">Shell</div><div class="card-desc">Command exec</div></div>
+      <div class="card"><div class="card-title">Edit</div><div class="card-desc">File editing</div></div>
+      <div class="card"><div class="card-title">Filesystem</div><div class="card-desc">Read/write</div></div>
+      <div class="card"><div class="card-title">I2C</div><div class="card-desc">Sensor and peripheral bus</div></div>
+      <div class="card"><div class="card-title">SPI</div><div class="card-desc">Sensor and peripheral bus</div></div>
+      <div class="card"><div class="card-title">Cron</div><div class="card-desc">Scheduling</div></div>
+      <div class="card"><div class="card-title">Message</div><div class="card-desc">Cross-channel</div></div>
+      <div class="card"><div class="card-title">Spawn</div><div class="card-desc">Subagent</div></div>
+      <div class="card"><div class="card-title">Web</div><div class="card-desc">HTTP fetch</div></div>
+      <div class="card"><div class="card-title">Daily Notes</div><div class="card-desc">Journaling</div></div>
+    </div>
+  </div>
+  <span class="slide-number">10</span>
+</section>
+
+<!-- ==================== SLIDE 11: HARDWARE TOOLS ==================== -->
+<section class="slide" data-title="Hardware Tools">
+  <div class="reveal">
+    <h2><span>Hardware</span> Tools</h2>
+    <p class="subtitle">Direct sensor and peripheral access from the agent loop.</p>
+    <div class="two-col">
+      <div>
+        <div class="col-title">I2C Bus</div>
+        <ul class="feature-list">
+          <li>Temperature, humidity, pressure sensors</li>
+          <li>OLED displays, motor controllers</li>
+          <li>Multi-device bus scanning</li>
+          <li>Read/write registers directly</li>
+        </ul>
+      </div>
+      <div>
+        <div class="col-title">SPI Bus</div>
+        <ul class="feature-list">
+          <li>High-speed ADC/DAC chips</li>
+          <li>SD cards, display panels</li>
+          <li>Full-duplex data transfer</li>
+          <li>Robotics motor controllers</li>
+        </ul>
+      </div>
+    </div>
+    <p class="subtitle">An agent that can read thermometers and drive servos. No external daemon, no CGO.</p>
+  </div>
+  <span class="slide-number">11</span>
+</section>
+
+<!-- ==================== SLIDE 12: SECTION - LLM PROVIDERS ==================== -->
+<section class="slide section-divider" data-title="LLM Providers">
+  <span class="section-num">04</span>
+  <div class="reveal">
+    <h2>LLM Providers</h2>
+  </div>
+  <span class="slide-number">12</span>
+</section>
+
+<!-- ==================== SLIDE 13: 6 BACKENDS ==================== -->
+<section class="slide" data-title="6 Backends">
+  <div class="reveal">
+    <h2>6 LLM <span>Backends</span></h2>
+    <div class="card-grid narrow">
+      <div class="card">
+        <div class="card-title">Ollama</div>
+        <div class="card-desc">Recommended. Local.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">OpenRouter</div>
+        <div class="card-desc">Multi-model proxy</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Anthropic</div>
+        <div class="card-desc">Claude models</div>
+      </div>
+      <div class="card">
+        <div class="card-title">OpenAI</div>
+        <div class="card-desc">GPT models</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Zhipu GLM</div>
+        <div class="card-desc">Chinese LLM</div>
+      </div>
+      <div class="card">
+        <div class="card-title">OCI GenAI</div>
+        <div class="card-desc">Oracle Cloud proxy</div>
+      </div>
+    </div>
+    <p class="subtitle">
+      All providers share the same <span>LLMProvider</span> interface. Swap with one env var.
+    </p>
+  </div>
+  <span class="slide-number">13</span>
+</section>
+
+<!-- ==================== SLIDE 14: SECTION - ORACLE INTEGRATION ==================== -->
+<section class="slide section-divider" data-title="Oracle Integration">
+  <span class="section-num">05</span>
+  <div class="reveal">
+    <h2>Oracle Integration</h2>
+  </div>
+  <span class="slide-number">14</span>
+</section>
+
+<!-- ==================== SLIDE 15: ORACLE SCHEMA ==================== -->
+<section class="slide" data-title="Oracle Schema">
+  <div class="reveal">
+    <h2>8 Oracle <span>Tables</span></h2>
+    <table class="schema-table">
+      <tr><th>Table</th><th>Purpose</th></tr>
+      <tr><td><span>PICO_MEMORIES</span></td><td>Vector-searchable memory store (384-dim embeddings)</td></tr>
+      <tr><td><span>PICO_SESSIONS</span></td><td>Conversation session tracking &amp; metadata</td></tr>
+      <tr><td><span>PICO_TRANSCRIPTS</span></td><td>Full message history per session</td></tr>
+      <tr><td><span>PICO_STATE</span></td><td>Key-value agent state persistence</td></tr>
+      <tr><td><span>PICO_DAILY_NOTES</span></td><td>Structured daily journal entries</td></tr>
+      <tr><td><span>PICO_PROMPTS</span></td><td>System prompt templates &amp; versions</td></tr>
+      <tr><td><span>PICO_CONFIG</span></td><td>Runtime configuration overrides</td></tr>
+      <tr><td><span>PICO_META</span></td><td>Schema version &amp; migration tracking</td></tr>
+    </table>
+  </div>
+  <span class="slide-number">15</span>
+</section>
+
+<!-- ==================== SLIDE 16: VECTOR SEARCH ==================== -->
+<section class="slide" data-title="Vector Search">
+  <div class="reveal">
+    <h2>AI <span>Vector Search</span></h2>
+    <div class="code-block">
+      <span class="comment">-- 384-dimensional ALL_MINILM_L12_V2 model</span><br>
+      <span class="comment">-- Loaded via in-database ONNX runtime</span><br><br>
+      <span class="keyword">SELECT</span> content, category,<br>
+      &nbsp;&nbsp;<span class="func">VECTOR_DISTANCE</span>(embedding,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="func">VECTOR_EMBEDDING</span>(<span class="type">ALL_MINILM_L12_V2</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">USING</span> <span class="string">:query_text</span>),<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="type">COSINE</span>) <span class="keyword">AS</span> distance<br>
+      <span class="keyword">FROM</span> <span class="type">PICO_MEMORIES</span><br>
+      <span class="keyword">WHERE</span> workspace_id = <span class="string">:ws</span><br>
+      <span class="keyword">ORDER BY</span> distance<br>
+      <span class="keyword">FETCH FIRST</span> <span class="string">10</span> <span class="keyword">ROWS ONLY</span>;<br><br>
+      <span class="comment">-- &gt;30% similarity threshold applied in Go</span>
+    </div>
+  </div>
+  <span class="slide-number">16</span>
+</section>
+
+<!-- ==================== SLIDE 17: SECTION - SKILLS & SECURITY ==================== -->
+<section class="slide section-divider" data-title="Skills & Security">
+  <span class="section-num">06</span>
+  <div class="reveal">
+    <h2>Skills &amp; Security</h2>
+  </div>
+  <span class="slide-number">17</span>
+</section>
+
+<!-- ==================== SLIDE 18: SKILLS SYSTEM ==================== -->
+<section class="slide" data-title="Skills">
+  <div class="reveal">
+    <h2>SKILL.md <span>Extensions</span></h2>
+    <div class="two-col">
+      <div>
+        <div class="col-title">Trusted Skills</div>
+        <ul class="feature-list">
+          <li>User-placed in workspace <code>skills/</code></li>
+          <li>Full tool access (shell, edit, fs)</li>
+          <li>Domain-specific prompt injection</li>
+          <li>Keyword + pattern matching</li>
+        </ul>
+      </div>
+      <div>
+        <div class="col-title">Installed Skills</div>
+        <ul class="feature-list">
+          <li>Registry-sourced, sandboxed</li>
+          <li>Read-only tool ceiling</li>
+          <li>Trust attenuation enforced</li>
+          <li>Budget-aware token allocation</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tag-row">
+      <span class="badge">skill_list</span>
+      <span class="badge">skill_search</span>
+      <span class="badge">skill_install</span>
+      <span class="badge">skill_remove</span>
+    </div>
+  </div>
+  <span class="slide-number">18</span>
+</section>
+
+<!-- ==================== SLIDE 19: SECTION - DEPLOYMENT ==================== -->
+<section class="slide section-divider" data-title="Deployment">
+  <span class="section-num">07</span>
+  <div class="reveal">
+    <h2>Deployment</h2>
+  </div>
+  <span class="slide-number">19</span>
+</section>
+
+<!-- ==================== SLIDE 20: EMBEDDED TARGETS ==================== -->
+<section class="slide" data-title="Embedded Targets">
+  <div class="reveal">
+    <h2>Embedded <span>Targets</span></h2>
+    <div class="stat-grid narrow">
+      <div class="stat-card">
+        <div class="number word">RISC-V</div>
+        <div class="label">linux/riscv64</div>
+      </div>
+      <div class="stat-card">
+        <div class="number word">ARM64</div>
+        <div class="label">linux/arm64</div>
+      </div>
+      <div class="stat-card">
+        <div class="number word">x86_64</div>
+        <div class="label">linux/amd64</div>
+      </div>
+    </div>
+    <div class="code-block narrow">
+      <span class="comment"># Cross-compile for RISC-V</span><br>
+      <span class="keyword">GOOS</span>=linux <span class="keyword">GOARCH</span>=riscv64 \<br>
+      &nbsp;&nbsp;<span class="func">go build</span> -ldflags <span class="string">"-s -w"</span> -o picooraclaw<br><br>
+      <span class="comment"># Result: ~10MB single binary</span><br>
+      <span class="comment"># Workspace embedded via go:embed</span><br>
+      <span class="comment"># No CGO. No InstantClient. Pure Go.</span>
+    </div>
+  </div>
+  <span class="slide-number">20</span>
+</section>
+
+<!-- ==================== SLIDE 21: DEPLOYMENT OPTIONS ==================== -->
+<section class="slide" data-title="Deployment Options">
+  <div class="reveal">
+    <h2>Four Ways to Run It</h2>
+    <div class="card-grid narrow">
+      <div class="card">
+        <div class="card-title">Docker</div>
+        <div class="card-desc">Multi-stage build, scratch base</div>
+      </div>
+      <div class="card">
+        <div class="card-title">OCI One-Click</div>
+        <div class="card-desc">ARM A1.Flex always-free tier</div>
+      </div>
+      <div class="card">
+        <div class="card-title">systemd</div>
+        <div class="card-desc">Service unit, auto-restart</div>
+      </div>
+      <div class="card">
+        <div class="card-title">make install</div>
+        <div class="card-desc">Direct binary install</div>
+      </div>
+    </div>
+    <div class="code-block narrow">
+      <span class="comment"># OCI Always-Free: 4 ARM cores, 24GB RAM</span><br>
+      <span class="keyword">make</span> <span class="func">deploy-oci</span><br><br>
+      <span class="comment"># Or just run it</span><br>
+      <span class="keyword">make</span> <span class="func">build</span> && ./picooraclaw
+    </div>
+  </div>
+  <span class="slide-number">21</span>
+</section>
+
+<!-- ==================== SLIDE 22: CORE INTERFACES ==================== -->
+<section class="slide" data-title="Core Interfaces">
+  <div class="reveal">
+    <h2>Interface-Driven <span>Architecture</span></h2>
+    <div class="code-block">
+      <span class="keyword">type</span> <span class="type">Tool</span> <span class="keyword">interface</span> {<br>
+      &nbsp;&nbsp;<span class="func">Name</span>() <span class="type">string</span><br>
+      &nbsp;&nbsp;<span class="func">Description</span>() <span class="type">string</span><br>
+      &nbsp;&nbsp;<span class="func">Execute</span>(ctx <span class="type">context.Context</span>, args <span class="type">map[string]any</span>) (<span class="type">ToolResult</span>, <span class="type">error</span>)<br>
+      }<br><br>
+      <span class="keyword">type</span> <span class="type">Channel</span> <span class="keyword">interface</span> {<br>
+      &nbsp;&nbsp;<span class="func">Name</span>() <span class="type">string</span><br>
+      &nbsp;&nbsp;<span class="func">Listen</span>(ctx <span class="type">context.Context</span>) <span class="keyword">&lt;-chan</span> <span class="type">IncomingMessage</span><br>
+      &nbsp;&nbsp;<span class="func">Send</span>(ctx <span class="type">context.Context</span>, msg <span class="type">OutgoingMessage</span>) <span class="type">error</span><br>
+      }<br><br>
+      <span class="keyword">type</span> <span class="type">LLMProvider</span> <span class="keyword">interface</span> {<br>
+      &nbsp;&nbsp;<span class="func">Complete</span>(ctx <span class="type">context.Context</span>, req <span class="type">CompletionRequest</span>) (<span class="type">CompletionResponse</span>, <span class="type">error</span>)<br>
+      }
+    </div>
+  </div>
+  <span class="slide-number">22</span>
+</section>
+
+<!-- ==================== SLIDE 23: WHAT MAKES IT UNIQUE ==================== -->
+<section class="slide" data-title="Unique">
+  <div class="reveal">
+    <h2>What This Build Adds</h2>
+    <ul class="feature-list">
+      <li><strong>Hardware I2C/SPI tools</strong> : the AI reads sensors, drives motors, talks to peripherals</li>
+      <li><strong>MaixCAM vision channel</strong> : camera input as a first-class conversation channel</li>
+      <li><strong>Workspace embedding</strong> : <code>go:embed</code> bakes default configs into the binary</li>
+      <li><strong>Oracle graceful fallback</strong> : Oracle DB when available, local files when not</li>
+      <li><strong>Pure Go Oracle driver</strong> : go-ora v2.9.0, no CGO, no InstantClient dependency</li>
+      <li><strong>~10MB footprint</strong> : runs on devices where Python can't even install</li>
+    </ul>
+  </div>
+  <span class="slide-number">23</span>
+</section>
+
+<!-- ==================== SLIDE 24: CLOSING ==================== -->
+<section class="slide" data-title="Get Started">
+  <div class="reveal">
+    <h1>Get started</h1>
+    <div class="cta-box">
+      <p>Clone, build, run.</p>
+      <code>git clone https://github.com/jasperan/picooraclaw.git</code>
+      <code>cd picooraclaw && make build</code>
+      <code>./picooraclaw</code>
+    </div>
+    <div class="sisters">
+      <p class="subtitle">Sister projects</p>
+      <div>
+        <span class="badge">IronOraClaw</span>
+        <span class="badge lime">PicoOraClaw</span>
+        <span class="badge cyan">ZeroOraClaw</span>
+      </div>
+    </div>
+    <p class="colophon">
+      MIT OR Apache-2.0 &middot; Pure Go &middot; go-ora v2.9.0 &middot; Oracle AI Database
+    </p>
+  </div>
+  <span class="slide-number">24</span>
+</section>
+
+<script>
+class SlidePresentation {
+  constructor() {
+    this.slides = document.querySelectorAll('.slide');
+    this.currentSlide = 0;
+    this.isScrolling = false;
+    this.touchStartY = 0;
+    this.touchStartX = 0;
+
+    this.createNavDots();
+    this.setupIntersectionObserver();
+    this.setupKeyboardNav();
+    this.setupTouchNav();
+    this.setSlideNumbers();
+  }
+
+  setSlideNumbers() {
+    this.slides.forEach((slide, i) => {
+      const el = slide.querySelector('.slide-number');
+      if (el) el.textContent = String(i + 1).padStart(2, '0') + ' / ' + this.slides.length;
+    });
+  }
+
+  createNavDots() {
+    const container = document.getElementById('nav-dots');
+    this.slides.forEach((slide, i) => {
+      const dot = document.createElement('button');
+      dot.className = 'nav-dot';
+      dot.setAttribute('aria-label', slide.dataset.title || `Slide ${i + 1}`);
+      dot.title = slide.dataset.title || `Slide ${i + 1}`;
+      dot.addEventListener('click', () => this.goToSlide(i));
+      container.appendChild(dot);
+    });
+    this.dots = container.querySelectorAll('.nav-dot');
+  }
+
+  setupIntersectionObserver() {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const index = Array.from(this.slides).indexOf(entry.target);
+          this.currentSlide = index;
+          this.updateNavDots();
+
+          // Trigger reveal animations
+          const reveals = entry.target.querySelectorAll('.reveal');
+          reveals.forEach((el, i) => {
+            setTimeout(() => el.classList.add('visible'), i * 60);
+          });
+        } else {
+          // Reset reveals when leaving
+          const reveals = entry.target.querySelectorAll('.reveal');
+          reveals.forEach(el => el.classList.remove('visible'));
+        }
+      });
+    }, { threshold: 0.5 });
+
+    this.slides.forEach(slide => observer.observe(slide));
+  }
+
+  setupKeyboardNav() {
+    document.addEventListener('keydown', (e) => {
+      switch(e.key) {
+        case 'ArrowDown':
+        case 'ArrowRight':
+        case ' ':
+        case 'PageDown':
+          e.preventDefault();
+          this.nextSlide();
+          break;
+        case 'ArrowUp':
+        case 'ArrowLeft':
+        case 'PageUp':
+          e.preventDefault();
+          this.prevSlide();
+          break;
+        case 'Home':
+          e.preventDefault();
+          this.goToSlide(0);
+          break;
+        case 'End':
+          e.preventDefault();
+          this.goToSlide(this.slides.length - 1);
+          break;
+      }
+    });
+  }
+
+  setupTouchNav() {
+    document.addEventListener('touchstart', (e) => {
+      this.touchStartY = e.touches[0].clientY;
+      this.touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      const deltaY = this.touchStartY - e.changedTouches[0].clientY;
+      const deltaX = this.touchStartX - e.changedTouches[0].clientX;
+
+      // Only navigate if vertical swipe is dominant and significant
+      if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 50) {
+        if (deltaY > 0) {
+          this.nextSlide();
+        } else {
+          this.prevSlide();
+        }
+      }
+    }, { passive: true });
+  }
+
+  nextSlide() {
+    if (this.currentSlide < this.slides.length - 1) {
+      this.goToSlide(this.currentSlide + 1);
+    }
+  }
+
+  prevSlide() {
+    if (this.currentSlide > 0) {
+      this.goToSlide(this.currentSlide - 1);
+    }
+  }
+
+  goToSlide(index) {
+    this.slides[index].scrollIntoView({ block: 'start' });
+    this.currentSlide = index;
+    this.updateNavDots();
+  }
+
+  updateNavDots() {
+    this.dots.forEach((dot, i) => {
+      dot.classList.toggle('active', i === this.currentSlide);
+    });
+  }
+}
+
+// Initialize on load
+document.addEventListener('DOMContentLoaded', () => {
+  new SlidePresentation();
+});
+</script>
+</body>
+</html>

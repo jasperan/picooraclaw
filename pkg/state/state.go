@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sipeed/picoclaw/pkg/fileutil"
-	"github.com/sipeed/picoclaw/pkg/logger"
+	"github.com/jasperan/picooraclaw/pkg/fileutil"
+	"github.com/jasperan/picooraclaw/pkg/logger"
 )
 
 // State represents the persistent state for a workspace.
@@ -31,10 +31,15 @@ type Manager struct {
 	state     *State
 	mu        sync.RWMutex
 	stateFile string
+	backend   Backend // optional external backend (Oracle AI Database)
 }
 
 // NewManager creates a new state manager for the given workspace.
 func NewManager(workspace string) *Manager {
+	if backend := currentBackend(workspace); backend != nil {
+		return &Manager{workspace: workspace, state: &State{}, backend: backend}
+	}
+
 	stateDir := filepath.Join(workspace, "state")
 	stateFile := filepath.Join(stateDir, "state.json")
 	oldStateFile := filepath.Join(workspace, "state.json")
@@ -86,6 +91,9 @@ func NewManager(workspace string) *Manager {
 // This method uses a temp file + rename pattern for atomic writes,
 // ensuring that the state file is never corrupted even if the process crashes.
 func (sm *Manager) SetLastChannel(channel string) error {
+	if sm.backend != nil {
+		return sm.backend.SetLastChannel(channel)
+	}
 	sm.mu.Lock()
 	defer sm.mu.Unlock()
 
@@ -103,6 +111,9 @@ func (sm *Manager) SetLastChannel(channel string) error {
 
 // SetLastChatID atomically updates the last chat ID and saves the state.
 func (sm *Manager) SetLastChatID(chatID string) error {
+	if sm.backend != nil {
+		return sm.backend.SetLastChatID(chatID)
+	}
 	sm.mu.Lock()
 	defer sm.mu.Unlock()
 
@@ -120,6 +131,9 @@ func (sm *Manager) SetLastChatID(chatID string) error {
 
 // GetLastChannel returns the last channel from the state.
 func (sm *Manager) GetLastChannel() string {
+	if sm.backend != nil {
+		return sm.backend.GetLastChannel()
+	}
 	sm.mu.RLock()
 	defer sm.mu.RUnlock()
 	return sm.state.LastChannel
@@ -127,6 +141,9 @@ func (sm *Manager) GetLastChannel() string {
 
 // GetLastChatID returns the last chat ID from the state.
 func (sm *Manager) GetLastChatID() string {
+	if sm.backend != nil {
+		return sm.backend.GetLastChatID()
+	}
 	sm.mu.RLock()
 	defer sm.mu.RUnlock()
 	return sm.state.LastChatID
@@ -134,6 +151,9 @@ func (sm *Manager) GetLastChatID() string {
 
 // GetTimestamp returns the timestamp of the last state update.
 func (sm *Manager) GetTimestamp() time.Time {
+	if sm.backend != nil {
+		return sm.backend.GetTimestamp()
+	}
 	sm.mu.RLock()
 	defer sm.mu.RUnlock()
 	return sm.state.Timestamp

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	basechannels "github.com/sipeed/picoclaw/pkg/channels"
-	"github.com/sipeed/picoclaw/pkg/config"
+	basechannels "github.com/jasperan/picooraclaw/pkg/channels"
+	"github.com/jasperan/picooraclaw/pkg/config"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

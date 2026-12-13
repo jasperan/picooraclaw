@@ -3,8 +3,8 @@ package integrationtools
 import (
 	"context"
 
-	"github.com/sipeed/picoclaw/pkg/session"
-	toolshared "github.com/sipeed/picoclaw/pkg/tools/shared"
+	"github.com/jasperan/picooraclaw/pkg/session"
+	toolshared "github.com/jasperan/picooraclaw/pkg/tools/shared"
 )
 
 type (

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipeed/picoclaw/pkg/evolution"
-	"github.com/sipeed/picoclaw/pkg/providers"
+	"github.com/jasperan/picooraclaw/pkg/evolution"
+	"github.com/jasperan/picooraclaw/pkg/providers"
 )
 
 type llmClusterTestProvider struct {

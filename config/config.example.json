@@ -264,6 +264,15 @@
         "send_thinking_message": true
       }
     },
+    "web": {
+      "enabled": false,
+      "type": "web",
+      "settings": {
+        "host": "127.0.0.1",
+        "port": 8090,
+        "token": ""
+      }
+    },
     "pico": {
       "enabled": false,
       "type": "pico",
@@ -549,6 +558,32 @@
   "voice": {
     "model_name": "",
     "echo_transcription": false
+  },
+  "oracle": {
+    "_comment": "Oracle AI Database storage for sessions, memory, state, prompts, transcripts and episodes. Run 'picooraclaw setup-oracle' to provision a local Oracle AI Database Free container. Env overrides: PICO_ORACLE_*.",
+    "enabled": false,
+    "mode": "freepdb",
+    "host": "localhost",
+    "port": 1521,
+    "service": "FREEPDB1",
+    "user": "picooraclaw",
+    "password": "",
+    "dsn": "",
+    "wallet_path": "",
+    "pool_max_open": 10,
+    "pool_max_idle": 2,
+    "onnx_model": "ALL_MINILM_L12_V2",
+    "agent_id": "default",
+    "embedding_provider": "api",
+    "embedding_api_base": "",
+    "embedding_api_key": "",
+    "embedding_model": "embedding-3"
+  },
+  "proactive": {
+    "enabled": true,
+    "brief_cron": "0 8 * * *",
+    "eod_cron": "0 18 * * *",
+    "brief_channel": ""
   },
   "hooks": {
     "enabled": true,

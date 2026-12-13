@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipeed/picoclaw/pkg/bus"
-	"github.com/sipeed/picoclaw/pkg/config"
-	runtimeevents "github.com/sipeed/picoclaw/pkg/events"
+	"github.com/jasperan/picooraclaw/pkg/bus"
+	"github.com/jasperan/picooraclaw/pkg/config"
+	runtimeevents "github.com/jasperan/picooraclaw/pkg/events"
 )
 
 func TestSubscribeEventsFiltersRuntimeBusToLegacyAgentEvents(t *testing.T) {

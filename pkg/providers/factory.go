@@ -1,7 +1,7 @@
 package providers
 
 import (
-	"github.com/sipeed/picoclaw/pkg/auth"
+	"github.com/jasperan/picooraclaw/pkg/auth"
 )
 
 var getCredential = auth.GetCredential

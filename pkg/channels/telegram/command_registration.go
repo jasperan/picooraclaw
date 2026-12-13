@@ -8,8 +8,8 @@ import (
 
 	"github.com/mymmrac/telego"
 
-	"github.com/sipeed/picoclaw/pkg/commands"
-	"github.com/sipeed/picoclaw/pkg/logger"
+	"github.com/jasperan/picooraclaw/pkg/commands"
+	"github.com/jasperan/picooraclaw/pkg/logger"
 )
 
 var commandRegistrationBackoff = []time.Duration{

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/sipeed/picoclaw/pkg/credential"
+	"github.com/jasperan/picooraclaw/pkg/credential"
 )
 
 func TestResolve_PlainKey(t *testing.T) {

@@ -5,8 +5,8 @@ package pkg
 const (
 	Logo = "🦞"
 	// AppName is the name of the app
-	AppName = "PicoClaw"
+	AppName = "PicoOraClaw"
 
-	DefaultPicoClawHome = ".picoclaw"
+	DefaultPicoClawHome = ".picooraclaw"
 	WorkspaceName       = "workspace"
 )

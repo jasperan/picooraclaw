@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipeed/picoclaw/pkg/auth"
-	"github.com/sipeed/picoclaw/pkg/config"
-	"github.com/sipeed/picoclaw/pkg/providers"
+	"github.com/jasperan/picooraclaw/pkg/auth"
+	"github.com/jasperan/picooraclaw/pkg/config"
+	"github.com/jasperan/picooraclaw/pkg/providers"
 )
 
 func resetModelProbeHooks(t *testing.T) {
@@ -4010,7 +4010,7 @@ func TestHandleFetchModels_ModelIndexUsesStoredKey(t *testing.T) {
 
 	tmp := t.TempDir()
 	oldHome := os.Getenv("PICOCLAW_HOME")
-	t.Setenv("PICOCLAW_HOME", filepath.Join(tmp, ".picoclaw"))
+	t.Setenv("PICOCLAW_HOME", filepath.Join(tmp, ".picooraclaw"))
 	defer func() {
 		if oldHome != "" {
 			os.Setenv("PICOCLAW_HOME", oldHome)
@@ -4074,7 +4074,7 @@ func TestHandleFetchModels_ModelIndexProviderMismatchRejectsKey(t *testing.T) {
 	defer srv.Close()
 
 	tmp := t.TempDir()
-	t.Setenv("PICOCLAW_HOME", filepath.Join(tmp, ".picoclaw"))
+	t.Setenv("PICOCLAW_HOME", filepath.Join(tmp, ".picooraclaw"))
 
 	cfg := config.DefaultConfig()
 	cfg.ModelList = []*config.ModelConfig{

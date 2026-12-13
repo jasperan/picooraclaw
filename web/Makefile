@@ -24,7 +24,7 @@ FRONTEND_DIR=frontend
 FRONTEND_INSTALL_STAMP=$(FRONTEND_DIR)/node_modules/.picoclaw-install-stamp
 BACKEND_DIR=backend
 BACKEND_DIST=$(BACKEND_DIR)/dist
-PICOCLAW_BINARY_NAME=picoclaw
+PICOCLAW_BINARY_NAME=picooraclaw
 PICOCLAW_BINARY?=$(abspath ../build/$(PICOCLAW_BINARY_NAME))
 LAUNCHER_GUI_LDFLAG=
 
@@ -49,7 +49,7 @@ VERSION?=$(if $(VERSION_RAW),$(VERSION_RAW),dev)
 GIT_COMMIT=$(if $(GIT_COMMIT_RAW),$(GIT_COMMIT_RAW),dev)
 BUILD_TIME=$(if $(BUILD_TIME_RAW),$(BUILD_TIME_RAW),dev)
 GO_VERSION=$(if $(GO_VERSION_RAW),$(GO_VERSION_RAW),unknown)
-CONFIG_PKG=github.com/sipeed/picoclaw/pkg/config
+CONFIG_PKG=github.com/jasperan/picooraclaw/pkg/config
 LDFLAGS=-X $(CONFIG_PKG).Version=$(VERSION) -X $(CONFIG_PKG).GitCommit=$(GIT_COMMIT) -X $(CONFIG_PKG).BuildTime=$(BUILD_TIME) -X $(CONFIG_PKG).GoVersion=$(GO_VERSION) -s -w
 
 
@@ -108,7 +108,7 @@ else ifeq ($(UNAME_S),Windows)
 		ARCH=$(UNAME_M)
 	endif
 	EXT=.exe
-	PICOCLAW_BINARY_NAME=picoclaw.exe
+	PICOCLAW_BINARY_NAME=picooraclaw.exe
 	LAUNCHER_GUI_LDFLAG=-H=windowsgui
 else
 	PLATFORM=$(UNAME_S)
@@ -186,7 +186,7 @@ ifeq ($(OS),Windows_NT)
 else
 	@mkdir -p "$$(dirname "$(PICOCLAW_BINARY)")"
 endif
-	@$(GO) build $(GOFLAGS) -ldflags "$(LDFLAGS)" -o "$(PICOCLAW_BINARY)" ../cmd/picoclaw
+	@$(GO) build $(GOFLAGS) -ldflags "$(LDFLAGS)" -o "$(PICOCLAW_BINARY)" ../cmd/picooraclaw
 
 # Run all tests
 test:

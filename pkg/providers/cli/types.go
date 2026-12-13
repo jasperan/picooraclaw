@@ -3,7 +3,7 @@ package cliprovider
 import (
 	"context"
 
-	"github.com/sipeed/picoclaw/pkg/providers/protocoltypes"
+	"github.com/jasperan/picooraclaw/pkg/providers/protocoltypes"
 )
 
 type (

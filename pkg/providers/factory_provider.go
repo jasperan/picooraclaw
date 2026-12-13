@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sipeed/picoclaw/pkg/config"
-	anthropicmessages "github.com/sipeed/picoclaw/pkg/providers/anthropic_messages"
-	"github.com/sipeed/picoclaw/pkg/providers/azure"
-	"github.com/sipeed/picoclaw/pkg/providers/bedrock"
-	"github.com/sipeed/picoclaw/pkg/providers/common"
+	"github.com/jasperan/picooraclaw/pkg/config"
+	anthropicmessages "github.com/jasperan/picooraclaw/pkg/providers/anthropic_messages"
+	"github.com/jasperan/picooraclaw/pkg/providers/azure"
+	"github.com/jasperan/picooraclaw/pkg/providers/bedrock"
+	"github.com/jasperan/picooraclaw/pkg/providers/common"
 )
 
 // createClaudeAuthProvider creates a Claude provider using OAuth credentials from auth store.

@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 	"path/filepath"
 
-	"github.com/sipeed/picoclaw/pkg"
+	"github.com/jasperan/picooraclaw/pkg"
 )
 
 // DefaultConfig returns the default configuration for PicoClaw.
@@ -507,6 +507,8 @@ func DefaultConfig() *Config {
 			EchoTranscription: false,
 			ElevenLabsAPIKey:  "",
 		},
+		Oracle:    DefaultOracleConfig(),
+		Proactive: DefaultProactiveConfig(),
 		BuildInfo: BuildInfo{
 			Version:   Version,
 			GitCommit: GitCommit,
@@ -530,6 +532,9 @@ func defaultChannels() ChannelsConfig {
 				"use_markdown_v2":      false,
 				"media_group_delay_ms": 500,
 			},
+		},
+		"web": map[string]any{
+			"settings": map[string]any{"host": "127.0.0.1", "port": 8090},
 		},
 		"feishu":  map[string]any{},
 		"discord": map[string]any{},

@@ -7,8 +7,8 @@ import (
 
 	"fyne.io/systray"
 
-	"github.com/sipeed/picoclaw/pkg/logger"
-	"github.com/sipeed/picoclaw/web/backend/utils"
+	"github.com/jasperan/picooraclaw/pkg/logger"
+	"github.com/jasperan/picooraclaw/web/backend/utils"
 )
 
 func runTray() {

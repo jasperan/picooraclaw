@@ -1,6 +1,6 @@
 package providers
 
-import httpapi "github.com/sipeed/picoclaw/pkg/providers/httpapi"
+import httpapi "github.com/jasperan/picooraclaw/pkg/providers/httpapi"
 
 type (
 	GeminiProvider = httpapi.GeminiProvider

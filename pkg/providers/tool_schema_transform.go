@@ -3,7 +3,7 @@ package providers
 import (
 	"context"
 
-	"github.com/sipeed/picoclaw/pkg/providers/common"
+	"github.com/jasperan/picooraclaw/pkg/providers/common"
 )
 
 type toolSchemaTransformProvider struct {

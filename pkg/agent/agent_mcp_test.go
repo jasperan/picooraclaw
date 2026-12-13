@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipeed/picoclaw/pkg/config"
-	"github.com/sipeed/picoclaw/pkg/mcp"
-	agenttools "github.com/sipeed/picoclaw/pkg/tools"
+	"github.com/jasperan/picooraclaw/pkg/config"
+	"github.com/jasperan/picooraclaw/pkg/mcp"
+	agenttools "github.com/jasperan/picooraclaw/pkg/tools"
 )
 
 func boolPtr(b bool) *bool { return &b }

@@ -2,30 +2,43 @@ name: build
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
-  integration:
-    name: Integration Tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Run Docker-backed integration suites
-        run: bash ./scripts/run-integration-tests.sh
-
   build:
-    needs: integration
     runs-on: ubuntu-latest
+    env:
+      GOFLAGS: -tags=goolm,stdjson
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
       - name: Setup Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
 
-      - name: Build core binaries
-        run: make build-all
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -l $(git ls-files '*.go'))
+          if [ -n "$unformatted" ]; then
+            echo "::error::Code is not formatted. Run 'make fmt' and commit the changes."
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Generate
+        run: go generate ./...
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -race ./...
+
+      - name: Build
+        run: go build -o build/picooraclaw ./cmd/picooraclaw

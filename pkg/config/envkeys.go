@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/sipeed/picoclaw/pkg"
+	"github.com/jasperan/picooraclaw/pkg"
 )
 
 // Runtime environment variable keys for the picoclaw process.
@@ -21,7 +21,7 @@ import (
 const (
 	// EnvHome overrides the base directory for all picoclaw data
 	// (config, workspace, skills, auth store, …).
-	// Default: ~/.picoclaw
+	// Default: ~/.picooraclaw
 	EnvHome = "PICOCLAW_HOME"
 
 	// EnvConfig overrides the full path to the JSON config file.

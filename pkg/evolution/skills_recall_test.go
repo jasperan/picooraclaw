@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipeed/picoclaw/pkg/evolution"
+	"github.com/jasperan/picooraclaw/pkg/evolution"
 )
 
 func TestRecallSimilarSkills_ReturnsWorkspaceSkillFirst(t *testing.T) {
@@ -34,7 +34,7 @@ func TestRecallSimilarSkills_ReturnsWorkspaceSkillFirst(t *testing.T) {
 		"---\nname: weather\ndescription: weather lookup\n---\n# Weather\nUse weather queries.\n",
 	)
 	mustWriteSkill(
-		filepath.Join(globalHome, ".picoclaw", "skills"),
+		filepath.Join(globalHome, ".picooraclaw", "skills"),
 		"release",
 		"---\nname: release\ndescription: release flow\n---\n# Release\nRelease build.\n",
 	)

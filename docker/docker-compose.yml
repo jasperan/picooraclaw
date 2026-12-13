@@ -7,7 +7,7 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    image: docker.io/sipeed/picoclaw:latest
+    image: picooraclaw:latest
     container_name: picoclaw-agent
     profiles:
       - agent
@@ -15,8 +15,8 @@ services:
     #extra_hosts:
     #  - "host.docker.internal:host-gateway"
     volumes:
-      - ./data:/root/.picoclaw
-    entrypoint: ["picoclaw", "agent"]
+      - ./data:/root/.picooraclaw
+    entrypoint: ["picooraclaw", "agent"]
     stdin_open: true
     tty: true
 
@@ -28,7 +28,7 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    image: docker.io/sipeed/picoclaw:latest
+    image: picooraclaw:latest
     container_name: picoclaw-gateway
     restart: unless-stopped
     profiles:
@@ -37,7 +37,7 @@ services:
     #extra_hosts:
     #  - "host.docker.internal:host-gateway"
     volumes:
-      - ./data:/root/.picoclaw
+      - ./data:/root/.picooraclaw
 
   # ─────────────────────────────────────────────
   # PicoClaw Launcher (Web Console + Gateway)
@@ -47,7 +47,7 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile.launcher
-    image: docker.io/sipeed/picoclaw:launcher
+    image: picooraclaw:launcher
     container_name: picoclaw-launcher
     restart: unless-stopped
     profiles:
@@ -61,4 +61,4 @@ services:
       - "18800:18800"
       - "18790:18790"
     volumes:
-      - ./data:/root/.picoclaw
+      - ./data:/root/.picooraclaw

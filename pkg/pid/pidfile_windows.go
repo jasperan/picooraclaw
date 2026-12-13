@@ -70,5 +70,5 @@ func isPicoclawProcess(pid int) bool {
 		return true // cannot verify — trust liveness check
 	}
 	name := strings.ToLower(syscall.UTF16ToString(buf[:size]))
-	return strings.Contains(name, "picoclaw")
+	return strings.Contains(name, "picooraclaw") || strings.Contains(name, "picoclaw")
 }

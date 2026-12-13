@@ -14,44 +14,45 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/sipeed/picoclaw/pkg/agent"
-	"github.com/sipeed/picoclaw/pkg/audio/asr"
-	"github.com/sipeed/picoclaw/pkg/audio/tts"
-	"github.com/sipeed/picoclaw/pkg/bus"
-	"github.com/sipeed/picoclaw/pkg/channels"
-	_ "github.com/sipeed/picoclaw/pkg/channels/deltachat"
-	_ "github.com/sipeed/picoclaw/pkg/channels/dingtalk"
-	_ "github.com/sipeed/picoclaw/pkg/channels/discord"
-	_ "github.com/sipeed/picoclaw/pkg/channels/feishu"
-	_ "github.com/sipeed/picoclaw/pkg/channels/irc"
-	_ "github.com/sipeed/picoclaw/pkg/channels/line"
-	_ "github.com/sipeed/picoclaw/pkg/channels/maixcam"
-	_ "github.com/sipeed/picoclaw/pkg/channels/mqtt"
-	_ "github.com/sipeed/picoclaw/pkg/channels/onebot"
-	_ "github.com/sipeed/picoclaw/pkg/channels/pico"
-	_ "github.com/sipeed/picoclaw/pkg/channels/qq"
-	_ "github.com/sipeed/picoclaw/pkg/channels/slack"
-	_ "github.com/sipeed/picoclaw/pkg/channels/slack_webhook"
-	_ "github.com/sipeed/picoclaw/pkg/channels/teams_webhook"
-	_ "github.com/sipeed/picoclaw/pkg/channels/telegram"
-	_ "github.com/sipeed/picoclaw/pkg/channels/vk"
-	_ "github.com/sipeed/picoclaw/pkg/channels/wecom"
-	_ "github.com/sipeed/picoclaw/pkg/channels/weixin"
-	_ "github.com/sipeed/picoclaw/pkg/channels/whatsapp"
-	_ "github.com/sipeed/picoclaw/pkg/channels/whatsapp_native"
-	"github.com/sipeed/picoclaw/pkg/config"
-	"github.com/sipeed/picoclaw/pkg/cron"
-	"github.com/sipeed/picoclaw/pkg/devices"
-	runtimeevents "github.com/sipeed/picoclaw/pkg/events"
-	"github.com/sipeed/picoclaw/pkg/health"
-	"github.com/sipeed/picoclaw/pkg/heartbeat"
-	"github.com/sipeed/picoclaw/pkg/logger"
-	"github.com/sipeed/picoclaw/pkg/media"
-	"github.com/sipeed/picoclaw/pkg/netbind"
-	"github.com/sipeed/picoclaw/pkg/pid"
-	"github.com/sipeed/picoclaw/pkg/providers"
-	"github.com/sipeed/picoclaw/pkg/state"
-	"github.com/sipeed/picoclaw/pkg/tools"
+	"github.com/jasperan/picooraclaw/pkg/agent"
+	"github.com/jasperan/picooraclaw/pkg/audio/asr"
+	"github.com/jasperan/picooraclaw/pkg/audio/tts"
+	"github.com/jasperan/picooraclaw/pkg/bus"
+	"github.com/jasperan/picooraclaw/pkg/channels"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/deltachat"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/dingtalk"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/discord"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/feishu"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/irc"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/line"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/maixcam"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/mqtt"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/onebot"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/pico"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/qq"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/slack"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/slack_webhook"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/teams_webhook"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/telegram"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/vk"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/wecom"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/weixin"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/whatsapp"
+	_ "github.com/jasperan/picooraclaw/pkg/channels/whatsapp_native"
+	"github.com/jasperan/picooraclaw/pkg/config"
+	"github.com/jasperan/picooraclaw/pkg/cron"
+	"github.com/jasperan/picooraclaw/pkg/devices"
+	runtimeevents "github.com/jasperan/picooraclaw/pkg/events"
+	"github.com/jasperan/picooraclaw/pkg/health"
+	"github.com/jasperan/picooraclaw/pkg/heartbeat"
+	"github.com/jasperan/picooraclaw/pkg/logger"
+	"github.com/jasperan/picooraclaw/pkg/media"
+	"github.com/jasperan/picooraclaw/pkg/netbind"
+	"github.com/jasperan/picooraclaw/pkg/oraclelayer"
+	"github.com/jasperan/picooraclaw/pkg/pid"
+	"github.com/jasperan/picooraclaw/pkg/providers"
+	"github.com/jasperan/picooraclaw/pkg/state"
+	"github.com/jasperan/picooraclaw/pkg/tools"
 )
 
 const (
@@ -201,8 +202,22 @@ func Run(debug bool, homePath, configPath string, allowEmptyStartup bool) (runEr
 	}
 
 	msgBus := bus.NewMessageBus()
+
+	// Oracle AI Database layer: install Oracle-backed stores before the agent
+	// loop is built. On failure, fall back to upstream file storage.
+	oracleLayer, oracleErr := oraclelayer.Install(cfg)
+	if oracleErr != nil {
+		fmt.Printf("Oracle initialization failed: %v\n", oracleErr)
+		fmt.Println("Falling back to file-based storage...")
+	} else if oracleLayer != nil {
+		defer oracleLayer.Close()
+		fmt.Println("✓ Oracle AI Database storage enabled")
+	}
+
 	agentLoop := agent.NewAgentLoop(cfg, msgBus, provider)
 	msgBus.SetEventPublisher(agentLoop.RuntimeEventBus())
+	oracleLayer.AttachLoop(context.Background(), agentLoop)
+	wireWebChannel(agentLoop, oracleLayer)
 	publishGatewayEvent(agentLoop, runtimeevents.KindGatewayStart, startedAt, nil)
 
 	fmt.Println("\n📦 Agent Status:")
@@ -216,6 +231,8 @@ func Run(debug bool, homePath, configPath string, allowEmptyStartup bool) (runEr
 	if err != nil {
 		return err
 	}
+	// Proactive agent (Spec 06): built-in morning brief + end-of-day summary.
+	oraclelayer.RegisterProactiveJobs(runningServices.CronService, cfg, oracleLayer)
 	// All services (channels + shared HTTP server) are up; mark the health
 	// server ready so GET /ready reports "ready". The health endpoints are
 	// mounted on the shared gateway mux, so Health.Server.Start() (which would

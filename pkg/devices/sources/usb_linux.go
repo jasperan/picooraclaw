@@ -10,8 +10,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/sipeed/picoclaw/pkg/devices/events"
-	"github.com/sipeed/picoclaw/pkg/logger"
+	"github.com/jasperan/picooraclaw/pkg/devices/events"
+	"github.com/jasperan/picooraclaw/pkg/logger"
 )
 
 var usbClassToCapability = map[string]string{

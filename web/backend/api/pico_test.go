@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipeed/picoclaw/pkg/config"
-	ppid "github.com/sipeed/picoclaw/pkg/pid"
+	"github.com/jasperan/picooraclaw/pkg/config"
+	ppid "github.com/jasperan/picooraclaw/pkg/pid"
 )
 
 func newPicoProxyRequest(method, path string) *http.Request {
@@ -824,7 +824,7 @@ func TestHandlePicoMediaProxyUsesRawBearerToken(t *testing.T) {
 func TestHandleWebSocketProxyRejectsStalePidDataAfterProcessExit(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("HOME", tmpDir)
-	t.Setenv("PICOCLAW_HOME", filepath.Join(tmpDir, ".picoclaw"))
+	t.Setenv("PICOCLAW_HOME", filepath.Join(tmpDir, ".picooraclaw"))
 
 	configPath := filepath.Join(tmpDir, "config.json")
 	h := NewHandler(configPath)

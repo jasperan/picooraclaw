@@ -13,7 +13,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/sipeed/picoclaw/pkg/logger"
+	"github.com/jasperan/picooraclaw/pkg/logger"
 )
 
 // buildModelWithProtocol constructs a model string with protocol prefix.
@@ -43,6 +43,9 @@ type legacyDiagnosticConfig struct {
 	Voice       VoiceConfig            `json:"voice,omitempty"`
 	Bindings    json.RawMessage        `json:"bindings,omitempty"`
 	Providers   json.RawMessage        `json:"providers,omitempty"`
+	// PicoOraClaw: pre-sync fork configs carry these top-level blocks.
+	Oracle    OracleDBConfig  `json:"oracle,omitempty"`
+	Proactive ProactiveConfig `json:"proactive,omitempty"`
 }
 
 type legacyDiagnosticAgents struct {
@@ -210,6 +213,11 @@ func migrateV0ToV1(m map[string]any) error {
 			}
 		}
 	}
+
+	// PicoOraClaw: "providers" is V0-only and has just been folded into
+	// model_list; leaving it makes the strict V3 decode reject every legacy
+	// config (pre-sync PicoOraClaw configs all carry it).
+	delete(m, "providers")
 
 	// Convert model_list api_key → api_keys
 	if modelList, ok := m["model_list"].([]any); ok {

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sipeed/picoclaw/pkg/providers"
+	"github.com/jasperan/picooraclaw/pkg/providers"
 )
 
 // jsonSession mirrors pkg/session.Session for migration purposes.

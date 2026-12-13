@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/sipeed/picoclaw/web/backend/launcherconfig"
+	"github.com/jasperan/picooraclaw/web/backend/launcherconfig"
 )
 
 // Handler serves HTTP API requests.

@@ -9,12 +9,12 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/sipeed/picoclaw/pkg/config"
-	"github.com/sipeed/picoclaw/pkg/logger"
+	"github.com/jasperan/picooraclaw/pkg/config"
+	"github.com/jasperan/picooraclaw/pkg/logger"
 )
 
 // GetPicoclawHome returns the picoclaw home directory.
-// Priority: $PICOCLAW_HOME > ~/.picoclaw
+// Priority: $PICOCLAW_HOME > ~/.picooraclaw
 func GetPicoclawHome() string {
 	return config.GetHome()
 }
@@ -33,9 +33,9 @@ func GetDefaultConfigPath() string {
 //  2. Same directory as the current executable
 //  3. Falls back to "picoclaw" and relies on $PATH
 func FindPicoclawBinary() string {
-	binaryName := "picoclaw"
+	binaryName := "picooraclaw"
 	if runtime.GOOS == "windows" {
-		binaryName = "picoclaw.exe"
+		binaryName = "picooraclaw.exe"
 	}
 
 	if p := os.Getenv(config.EnvBinary); p != "" {
@@ -52,7 +52,7 @@ func FindPicoclawBinary() string {
 		}
 	}
 
-	return "picoclaw"
+	return "picooraclaw"
 }
 
 func appendUniqueIP(addrs []string, seen map[string]struct{}, value string) []string {

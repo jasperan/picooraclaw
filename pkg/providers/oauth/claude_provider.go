@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/sipeed/picoclaw/pkg/auth"
-	anthropicprovider "github.com/sipeed/picoclaw/pkg/providers/anthropic"
+	"github.com/jasperan/picooraclaw/pkg/auth"
+	anthropicprovider "github.com/jasperan/picooraclaw/pkg/providers/anthropic"
 )
 
 type ClaudeProvider struct {

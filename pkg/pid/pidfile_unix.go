@@ -40,5 +40,6 @@ func isPicoclawProcess(pid int) bool {
 	if err != nil {
 		return true // cannot verify — trust liveness check
 	}
-	return strings.Contains(strings.TrimSpace(string(data)), "picoclaw")
+	comm := strings.TrimSpace(string(data))
+	return strings.Contains(comm, "picooraclaw") || strings.Contains(comm, "picoclaw")
 }

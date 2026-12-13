@@ -19,10 +19,10 @@ import (
 
 	"github.com/creack/pty"
 
-	"github.com/sipeed/picoclaw/pkg/config"
-	"github.com/sipeed/picoclaw/pkg/constants"
-	"github.com/sipeed/picoclaw/pkg/isolation"
-	"github.com/sipeed/picoclaw/pkg/logger"
+	"github.com/jasperan/picooraclaw/pkg/config"
+	"github.com/jasperan/picooraclaw/pkg/constants"
+	"github.com/jasperan/picooraclaw/pkg/isolation"
+	"github.com/jasperan/picooraclaw/pkg/logger"
 )
 
 var (
@@ -121,6 +121,12 @@ var (
 
 	// absolutePathPattern matches absolute file paths in commands (Unix and Windows).
 	absolutePathPattern = regexp.MustCompile(`[A-Za-z]:\\[^\\\"']+|/[^\s\"']+`)
+
+	// PicoOraClaw hardening: a bare ".." path segment, or a cd/pushd that
+	// leaves the shell in an unknown directory (no argument, ~, a variable,
+	// "-"), lets the shell walk out of the workspace with slash-free paths.
+	traversalSegmentPattern = regexp.MustCompile(`(^|[\s;&|()<>"'=/\\])\.\.($|[\s;&|()<>"'/\\])`)
+	unanchoredCdPattern     = regexp.MustCompile(`(^|[;&|(]\s*)(cd|pushd)\s*($|[;&|)]|~|\$|-(\s|$))`)
 
 	// safePaths are kernel pseudo-devices that are always safe to reference in
 	// commands, regardless of workspace restriction. They contain no user data
@@ -1170,7 +1176,8 @@ func (t *ExecTool) guardCommand(command, cwd string) string {
 
 	if t.restrictToWorkspace {
 		// Block path traversal patterns including .../.../ variants
-		if regexp.MustCompile(`\.\.(?:[\\/]\.\.)*[\\/]`).MatchString(cmd) {
+		if regexp.MustCompile(`\.\.(?:[\\/]\.\.)*[\\/]`).MatchString(cmd) ||
+			traversalSegmentPattern.MatchString(cmd) || unanchoredCdPattern.MatchString(cmd) {
 			return "Command blocked by safety guard (path traversal detected)"
 		}
 

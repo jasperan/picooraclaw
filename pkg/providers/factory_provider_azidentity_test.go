@@ -10,7 +10,7 @@ package providers
 import (
 	"testing"
 
-	"github.com/sipeed/picoclaw/pkg/config"
+	"github.com/jasperan/picooraclaw/pkg/config"
 )
 
 // With the azidentity build tag, an azure config with no api_key must succeed
