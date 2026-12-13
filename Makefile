@@ -1,4 +1,4 @@
-.PHONY: build test lint check check-web run frontend sync-static
+.PHONY: build test test-web lint check check-web run frontend sync-static
 
 # Build the SvelteKit bundle if it's missing. Without this, an empty
 # web/build/ → empty cmd/picooraclaw-webui/static/ (just .gitkeep) → the
@@ -13,15 +13,19 @@ frontend:
 build: frontend sync-static
 	go build -o bin/picooraclaw-webui ./cmd/picooraclaw-webui
 
+# Same flags as the Go job in CI.
 test:
-	go test ./...
+	go test -race -count=1 ./...
+
+test-web:
+	cd web && npm test
 
 lint:
 	go vet ./...
 
 # Mirrors what CI runs. Run `make check` before pushing to catch the same
 # errors locally (svelte-check has burned a string of red builds otherwise).
-check: lint test check-web
+check: lint test check-web test-web
 
 check-web:
 	cd web && npm install --no-audit --no-fund && npm run check
