@@ -195,3 +195,48 @@ func TestGate_RejectsExpiredAndMalformedCookies(t *testing.T) {
 		}
 	}
 }
+
+func loginFrom(g *Gate, remoteAddr, password string) int {
+	r := httptest.NewRequest("POST", "/api/login", strings.NewReader(`{"password":"`+password+`"}`))
+	r.RemoteAddr = remoteAddr
+	w := httptest.NewRecorder()
+	g.HandleLogin(w, r)
+	return w.Code
+}
+
+func seedAttempts(g *Gate, ip string, n int, age time.Duration) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	at := time.Now().Add(-age)
+	g.attempts[ip] = nil
+	for i := 0; i < n; i++ {
+		g.attempts[ip] = append(g.attempts[ip], at)
+	}
+}
+
+func TestGate_CooldownCountsOnlyTheLast30Seconds(t *testing.T) {
+	g := NewGate("pw", "secret")
+	defer g.Stop()
+
+	seedAttempts(g, "10.1.1.1", 3, 29*time.Second)
+	if c := loginFrom(g, "10.1.1.1:1", "pw"); c != http.StatusTooManyRequests {
+		t.Fatalf("3 failures 29s ago: login = %d, want 429", c)
+	}
+	seedAttempts(g, "10.1.1.1", 3, 31*time.Second)
+	if c := loginFrom(g, "10.1.1.1:1", "pw"); c != http.StatusNoContent {
+		t.Fatalf("3 failures 31s ago: login = %d, want 204", c)
+	}
+}
+
+func TestGate_CooldownIsPerPeer(t *testing.T) {
+	g := NewGate("pw", "secret")
+	defer g.Stop()
+
+	seedAttempts(g, "10.1.1.1", 3, time.Second)
+	if c := loginFrom(g, "10.1.1.1:1", "pw"); c != http.StatusTooManyRequests {
+		t.Fatalf("blocked peer: login = %d, want 429", c)
+	}
+	if c := loginFrom(g, "10.2.2.2:1", "pw"); c != http.StatusNoContent {
+		t.Fatalf("another peer: login = %d, want 204", c)
+	}
+}
