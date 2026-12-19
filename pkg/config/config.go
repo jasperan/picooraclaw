@@ -59,17 +59,17 @@ type Config struct {
 }
 
 type EvolutionConfig struct {
-	Enabled         bool     `json:"enabled,omitempty"`
-	Mode            string   `json:"mode,omitempty"`
-	StateDir        string   `json:"state_dir,omitempty"`
-	MinTaskCount    int      `json:"min_task_count,omitempty"`
-	MinSuccessRatio float64  `json:"min_success_ratio,omitempty"`
-	ColdPathTrigger string   `json:"cold_path_trigger,omitempty"`
-	ColdPathTimes   []string `json:"cold_path_times,omitempty"`
+	Enabled         bool     `json:"enabled,omitempty"          env:"PICOCLAW_EVOLUTION_ENABLED"`
+	Mode            string   `json:"mode,omitempty"             env:"PICOCLAW_EVOLUTION_MODE"`
+	StateDir        string   `json:"state_dir,omitempty"        env:"PICOCLAW_EVOLUTION_STATE_DIR"`
+	MinTaskCount    int      `json:"min_task_count,omitempty"   env:"PICOCLAW_EVOLUTION_MIN_TASK_COUNT"`
+	MinSuccessRatio float64  `json:"min_success_ratio,omitempty" env:"PICOCLAW_EVOLUTION_MIN_SUCCESS_RATIO"`
+	ColdPathTrigger string   `json:"cold_path_trigger,omitempty" env:"PICOCLAW_EVOLUTION_COLD_PATH_TRIGGER"`
+	ColdPathTimes   []string `json:"cold_path_times,omitempty"  env:"PICOCLAW_EVOLUTION_COLD_PATH_TIMES"`
 	// Deprecated: use MinTaskCount.
-	MinCaseCount int `json:"min_case_count,omitempty"`
+	MinCaseCount int `json:"min_case_count,omitempty" env:"PICOCLAW_EVOLUTION_MIN_CASE_COUNT"`
 	// Deprecated: use MinSuccessRatio.
-	MinSuccessRate float64 `json:"min_success_rate,omitempty"`
+	MinSuccessRate float64 `json:"min_success_rate,omitempty" env:"PICOCLAW_EVOLUTION_MIN_SUCCESS_RATE"`
 }
 
 func (c EvolutionConfig) MarshalJSON() ([]byte, error) {
@@ -181,7 +181,7 @@ func (c EvolutionConfig) AutoAppliesDrafts() bool {
 // IsolationConfig controls subprocess isolation for commands started by PicoClaw.
 // It is applied by the isolation package rather than by sandboxing the main process.
 type IsolationConfig struct {
-	Enabled     bool         `json:"enabled,omitempty"`
+	Enabled     bool         `json:"enabled,omitempty"      env:"PICOCLAW_ISOLATION_ENABLED"`
 	ExposePaths []ExposePath `json:"expose_paths,omitempty"`
 }
 
@@ -213,16 +213,16 @@ func (c *Config) FilterSensitiveData(content string) string {
 }
 
 type HooksConfig struct {
-	Enabled   bool                         `json:"enabled"`
+	Enabled   bool                         `json:"enabled"            env:"PICOCLAW_HOOKS_ENABLED"`
 	Defaults  HookDefaultsConfig           `json:"defaults,omitempty"`
 	Builtins  map[string]BuiltinHookConfig `json:"builtins,omitempty"`
 	Processes map[string]ProcessHookConfig `json:"processes,omitempty"`
 }
 
 type HookDefaultsConfig struct {
-	ObserverTimeoutMS    int `json:"observer_timeout_ms,omitempty"`
-	InterceptorTimeoutMS int `json:"interceptor_timeout_ms,omitempty"`
-	ApprovalTimeoutMS    int `json:"approval_timeout_ms,omitempty"`
+	ObserverTimeoutMS    int `json:"observer_timeout_ms,omitempty"    env:"PICOCLAW_HOOKS_DEFAULTS_OBSERVER_TIMEOUT_MS"`
+	InterceptorTimeoutMS int `json:"interceptor_timeout_ms,omitempty" env:"PICOCLAW_HOOKS_DEFAULTS_INTERCEPTOR_TIMEOUT_MS"`
+	ApprovalTimeoutMS    int `json:"approval_timeout_ms,omitempty"    env:"PICOCLAW_HOOKS_DEFAULTS_APPROVAL_TIMEOUT_MS"`
 }
 
 type BuiltinHookConfig struct {
@@ -351,9 +351,9 @@ type DispatchSelector struct {
 }
 
 type SessionConfig struct {
-	Dimensions    []string            `json:"dimensions,omitempty"`
+	Dimensions    []string            `json:"dimensions,omitempty"     env:"PICOCLAW_SESSION_DIMENSIONS"`
 	IdentityLinks map[string][]string `json:"identity_links,omitempty"`
-	DmScope       string              `json:"dm_scope,omitempty"`
+	DmScope       string              `json:"dm_scope,omitempty"         env:"PICOCLAW_SESSION_DM_SCOPE"`
 }
 
 // ApplyDmScope translates the user-facing dm_scope value into the internal
@@ -429,9 +429,9 @@ type AgentDefaults struct {
 	AllowReadOutsideWorkspace bool               `json:"allow_read_outside_workspace"     env:"PICOCLAW_AGENTS_DEFAULTS_ALLOW_READ_OUTSIDE_WORKSPACE"`
 	Provider                  string             `json:"provider"                         env:"PICOCLAW_AGENTS_DEFAULTS_PROVIDER"`
 	ModelName                 string             `json:"model_name"                       env:"PICOCLAW_AGENTS_DEFAULTS_MODEL_NAME"`
-	ModelFallbacks            []string           `json:"model_fallbacks,omitempty"`
+	ModelFallbacks            []string           `json:"model_fallbacks,omitempty"       env:"PICOCLAW_AGENTS_DEFAULTS_MODEL_FALLBACKS"`
 	ImageModel                string             `json:"image_model,omitempty"            env:"PICOCLAW_AGENTS_DEFAULTS_IMAGE_MODEL"`
-	ImageModelFallbacks       []string           `json:"image_model_fallbacks,omitempty"`
+	ImageModelFallbacks       []string           `json:"image_model_fallbacks,omitempty" env:"PICOCLAW_AGENTS_DEFAULTS_IMAGE_MODEL_FALLBACKS"`
 	MaxTokens                 int                `json:"max_tokens"                       env:"PICOCLAW_AGENTS_DEFAULTS_MAX_TOKENS"`
 	ContextWindow             int                `json:"context_window,omitempty"         env:"PICOCLAW_AGENTS_DEFAULTS_CONTEXT_WINDOW"`
 	Temperature               *float64           `json:"temperature,omitempty"            env:"PICOCLAW_AGENTS_DEFAULTS_TEMPERATURE"`
@@ -1088,9 +1088,9 @@ type MediaCleanupConfig struct {
 }
 
 type ReadFileToolConfig struct {
-	Enabled         bool   `json:"enabled"`
-	Mode            string `json:"mode"`
-	MaxReadFileSize int    `json:"max_read_file_size"`
+	Enabled         bool   `json:"enabled"             env:"ENABLED"`
+	Mode            string `json:"mode"                env:"MODE"`
+	MaxReadFileSize int    `json:"max_read_file_size"  env:"MAX_READ_FILE_SIZE"`
 }
 
 const (

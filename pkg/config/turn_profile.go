@@ -14,16 +14,16 @@ const (
 )
 
 type TurnProfileConfig struct {
-	Enabled      bool             `json:"enabled"`
-	History      TurnProfileBlock `json:"history,omitempty"`
-	SystemPrompt TurnProfileBlock `json:"system_prompt,omitempty"`
-	Skills       TurnProfileBlock `json:"skills,omitempty"`
-	Tools        TurnProfileBlock `json:"tools,omitempty"`
+	Enabled      bool             `json:"enabled"                   env:"PICOCLAW_AGENTS_DEFAULTS_TURN_PROFILE_ENABLED"`
+	History      TurnProfileBlock `json:"history,omitempty"         envPrefix:"PICOCLAW_AGENTS_DEFAULTS_TURN_PROFILE_HISTORY_"`
+	SystemPrompt TurnProfileBlock `json:"system_prompt,omitempty"   envPrefix:"PICOCLAW_AGENTS_DEFAULTS_TURN_PROFILE_SYSTEM_PROMPT_"`
+	Skills       TurnProfileBlock `json:"skills,omitempty"          envPrefix:"PICOCLAW_AGENTS_DEFAULTS_TURN_PROFILE_SKILLS_"`
+	Tools        TurnProfileBlock `json:"tools,omitempty"           envPrefix:"PICOCLAW_AGENTS_DEFAULTS_TURN_PROFILE_TOOLS_"`
 }
 
 type TurnProfileBlock struct {
-	Mode  TurnProfileMode `json:"mode,omitempty"`
-	Allow []string        `json:"allow,omitempty"`
+	Mode  TurnProfileMode `json:"mode,omitempty"  env:"MODE"`
+	Allow []string        `json:"allow,omitempty" env:"ALLOW"`
 }
 
 type EffectiveTurnProfile struct {
