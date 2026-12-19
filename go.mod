@@ -42,7 +42,7 @@ require (
 	github.com/sijms/go-ora/v2 v2.9.0
 	github.com/slack-go/slack v0.23.1
 	github.com/spf13/cobra v1.10.2
-	github.com/spf13/pflag v1.0.10
+	github.com/spf13/pflag v1.1.0
 	github.com/stretchr/testify v1.11.1
 	github.com/tencent-connect/botgo v0.2.1
 	go.mau.fi/util v0.9.8
