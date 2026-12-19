@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -122,5 +123,65 @@ func TestNewClientCheckedRejectsInvalidBaseURL(t *testing.T) {
 	_, err := NewClientChecked("://bad", "")
 	if err == nil {
 		t.Fatal("expected invalid URL error")
+	}
+}
+
+// authHeaders drives every upstream call the client can make against a recording server and
+// returns the Authorization header values each path received.
+func authHeaders(t *testing.T, token string) map[string][]string {
+	t.Helper()
+	var mu sync.Mutex
+	seen := map[string][]string{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		seen[r.URL.Path] = r.Header.Values("Authorization")
+		mu.Unlock()
+		switch r.URL.Path {
+		case "/v1/chat":
+			_, _ = w.Write([]byte(`{"message_id":"m"}`))
+		case "/v1/events":
+			w.Header().Set("Content-Type", "text/event-stream")
+		default:
+			_, _ = w.Write([]byte(`[]`))
+		}
+	}))
+	defer srv.Close()
+
+	c := mustClient(t, srv.URL, token)
+	ctx := context.Background()
+	if _, err := c.PostChat(ctx, "s", "hi", ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.ListSessions(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.SearchMemory(ctx, "go", 5); err != nil {
+		t.Fatal(err)
+	}
+	events := make(chan Event, 1)
+	_ = c.Stream(ctx, "s", "", events) // the empty stream ends with io.EOF
+	mu.Lock()
+	defer mu.Unlock()
+	return seen
+}
+
+func TestClient_BearerTokenOnEveryUpstreamCall(t *testing.T) {
+	seen := authHeaders(t, "tok")
+	for _, path := range []string{"/v1/chat", "/v1/sessions", "/v1/memory", "/v1/events"} {
+		if got := seen[path]; len(got) != 1 || got[0] != "Bearer tok" {
+			t.Errorf("%s sent Authorization %q, want [Bearer tok]", path, got)
+		}
+	}
+}
+
+func TestClient_NoAuthorizationHeaderWithoutToken(t *testing.T) {
+	seen := authHeaders(t, "")
+	if len(seen) != 4 {
+		t.Fatalf("expected 4 upstream paths, saw %v", seen)
+	}
+	for path, got := range seen {
+		if len(got) != 0 {
+			t.Errorf("%s sent Authorization %q with no token configured", path, got)
+		}
 	}
 }

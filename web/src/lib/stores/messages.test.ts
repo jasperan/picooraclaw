@@ -78,6 +78,23 @@ describe('messages store', () => {
 		expect(final.toolCalls[0]).not.toBe(after.toolCalls[0]);
 	});
 
+	it('replaces the list and the touched Message on message_end and error too', () => {
+		applyEvent('s5', { type: 'message_start', session_id: 's5', message_id: 'm5' });
+		const started = get(messagesBySession).s5;
+
+		applyEvent('s5', { type: 'message_end', session_id: 's5', message_id: 'm5', text: 'done' });
+		const ended = get(messagesBySession).s5;
+		expect(ended).not.toBe(started);
+		expect(ended[0]).not.toBe(started[0]);
+
+		applyEvent('s5', { type: 'message_start', session_id: 's5', message_id: 'm6' });
+		const second = get(messagesBySession).s5;
+		applyEvent('s5', { type: 'error', session_id: 's5', message_id: 'm6', error: 'boom' });
+		const failed = get(messagesBySession).s5;
+		expect(failed).not.toBe(second);
+		expect(failed[1]).not.toBe(second[1]);
+	});
+
 	it('records error events on the pending assistant message', () => {
 		appendUserMessage('s2', 'hi');
 		applyEvent('s2', { type: 'message_start', session_id: 's2', message_id: 'm2' });
