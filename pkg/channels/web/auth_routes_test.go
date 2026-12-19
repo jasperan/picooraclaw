@@ -48,7 +48,7 @@ func TestEveryRouteRequiresTheToken(t *testing.T) {
 	const secret = "route-test-token"
 	msgBus := bus.NewMessageBus()
 	defer msgBus.Close()
-	ch, err := NewChannel(config.WebConfig{Enabled: true, Host: "127.0.0.1", Port: 0, Token: secret}, msgBus)
+	ch, err := NewChannel(config.WebSettings{Host: "127.0.0.1", Port: 0, Token: *config.NewSecureString(secret)}, msgBus)
 	if err != nil {
 		t.Fatal(err)
 	}
