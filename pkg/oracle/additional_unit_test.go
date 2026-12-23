@@ -445,6 +445,56 @@ func TestMemoryStore_RememberAPIEmbeddingPaths(t *testing.T) {
 	}
 }
 
+func TestMemoryStore_ModelUnavailable(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	embedding, err := NewEmbeddingService(db, "TEST_MODEL")
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := NewMemoryStore(db, "agent-1", embedding)
+	missing := errors.New("ORA-40284: model does not exist")
+	mock.ExpectQuery("SELECT memory_id, importance FROM").WillReturnError(sql.ErrNoRows)
+	mock.ExpectQuery("VECTOR_DISTANCE").WillReturnError(missing)
+	mock.ExpectExec("VECTOR_EMBEDDING").WillReturnError(missing)
+	mock.ExpectExec("INSERT INTO PICO_MEMORIES").
+		WithArgs(sqlmock.AnyArg(), "agent-1", "blue", 0.9, "note").
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	if id, err := store.Remember("blue", 0.9, "note"); err != nil || id == "" {
+		t.Fatalf("text write: %q, %v", id, err)
+	}
+
+	mock.ExpectQuery("VECTOR_DISTANCE").WillReturnError(missing)
+	mock.ExpectQuery("INSTR").WillReturnRows(sqlmock.NewRows([]string{"memory_id", "score"}).AddRow("m1", 1))
+	mock.ExpectQuery("FROM PICO_MEMORIES WHERE agent_id = :1 AND memory_id IN").
+		WithArgs("agent-1", "m1").
+		WillReturnRows(sqlmock.NewRows([]string{"memory_id", "content", "importance", "category", "access_count", "created_at", "accessed_at"}).
+			AddRow("m1", "blue", 0.9, "note", 0, time.Now(), nil))
+	mock.ExpectExec("UPDATE PICO_MEMORIES SET accessed_at").WillReturnResult(sqlmock.NewResult(0, 1))
+	if got, err := store.Recall("blue", 1); err != nil || len(got) != 1 || got[0].Text != "blue" {
+		t.Fatalf("lexical recall: %v, %v", got, err)
+	}
+
+	mock.ExpectQuery("SELECT content FROM PICO_DAILY_NOTES").
+		WillReturnRows(sqlmock.NewRows([]string{"content"}).AddRow("blue"))
+	mock.ExpectExec("VECTOR_EMBEDDING").WillReturnError(errors.New(`ORA-00904: "TEST_MODEL": invalid identifier`))
+	mock.ExpectExec("embedding = NULL").WithArgs("blue\nred", "agent-1").WillReturnResult(sqlmock.NewResult(0, 1))
+	if err := store.AppendToday("red"); err != nil {
+		t.Fatal(err)
+	}
+	badColumn := errors.New(`ORA-00904: "OTHER": invalid identifier`)
+	mock.ExpectQuery("VECTOR_DISTANCE").WillReturnError(badColumn)
+	if _, err := store.Recall("blue", 1); !errors.Is(err, badColumn) {
+		t.Fatalf("unrelated error masked: %v", err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestMemoryStore_RememberONNXPaths(t *testing.T) {
 	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherRegexp))
 	if err != nil {
