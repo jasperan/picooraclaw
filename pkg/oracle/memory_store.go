@@ -167,7 +167,9 @@ func (ms *MemoryStore) AppendToday(content string) error {
 				ms.modelName,
 			)
 			_, err := ms.db.Exec(query, noteID, ms.agentID, fullContent, fullContent)
-			return err
+			if !ms.missingModel(err) {
+				return err
+			}
 		}
 
 		_, err := ms.db.Exec(`
@@ -189,12 +191,14 @@ func (ms *MemoryStore) AppendToday(content string) error {
 			ms.modelName,
 		)
 		_, err := ms.db.Exec(query, newContent, newContent, ms.agentID)
-		return err
+		if !ms.missingModel(err) {
+			return err
+		}
 	}
 
 	_, err := ms.db.Exec(`
 		UPDATE PICO_DAILY_NOTES
-		SET content = :1, updated_at = CURRENT_TIMESTAMP
+		SET content = :1, embedding = NULL, updated_at = CURRENT_TIMESTAMP
 		WHERE agent_id = :2 AND note_date = TRUNC(SYSDATE)`,
 		newContent, ms.agentID,
 	)
@@ -263,6 +267,24 @@ func (ms *MemoryStore) GetMemoryContext() string {
 	return fmt.Sprintf("# Memory\n\n%s", sb.String())
 }
 
+// A missing optional ONNX model must not disable text storage. Other SQL errors
+// (including a bad column or missing table) still belong to the caller.
+func (ms *MemoryStore) missingModel(err error) bool {
+	if err == nil || ms.modelName == "" || ms.embedding.Mode() != "onnx" {
+		return false
+	}
+	msg := strings.ToUpper(err.Error())
+	return strings.Contains(msg, "ORA-40284:") ||
+		(strings.Contains(msg, "ORA-00904:") && strings.Contains(msg, `"`+strings.ToUpper(ms.modelName)+`"`))
+}
+
+func (ms *MemoryStore) insertText(id, text string, importance float64, category string) error {
+	_, err := ms.db.Exec(`
+		INSERT INTO PICO_MEMORIES (memory_id, agent_id, content, importance, category)
+		VALUES (:1, :2, :3, :4, :5)`, id, ms.agentID, text, importance, category)
+	return err
+}
+
 // Remember stores a new memory with embedding for vector search.
 // Uses Oracle's in-database VECTOR_EMBEDDING() to compute the embedding inline.
 // Checks for near-duplicate memories before inserting to prevent clutter.
@@ -284,6 +306,9 @@ func (ms *MemoryStore) Remember(text string, importance float64, category string
 			ms.modelName,
 		)
 		_, err := ms.db.Exec(query, memoryID, ms.agentID, text, text, importance, category)
+		if ms.missingModel(err) {
+			err = ms.insertText(memoryID, text, importance, category)
+		}
 		if err != nil {
 			return "", fmt.Errorf("failed to remember: %w", err)
 		}
@@ -292,11 +317,7 @@ func (ms *MemoryStore) Remember(text string, importance float64, category string
 		emb, err := ms.embedding.EmbedText(text)
 		if err != nil {
 			logger.WarnCF("oracle", "Embedding failed, storing without vector", map[string]interface{}{"error": err.Error()})
-			_, err = ms.db.Exec(`
-				INSERT INTO PICO_MEMORIES (memory_id, agent_id, content, importance, category)
-				VALUES (:1, :2, :3, :4, :5)`,
-				memoryID, ms.agentID, text, importance, category,
-			)
+			err = ms.insertText(memoryID, text, importance, category)
 			if err != nil {
 				return "", fmt.Errorf("failed to remember: %w", err)
 			}
@@ -312,13 +333,7 @@ func (ms *MemoryStore) Remember(text string, importance float64, category string
 			}
 		}
 	} else {
-		// No embedding available
-		_, err := ms.db.Exec(`
-			INSERT INTO PICO_MEMORIES (memory_id, agent_id, content, importance, category)
-			VALUES (:1, :2, :3, :4, :5)`,
-			memoryID, ms.agentID, text, importance, category,
-		)
-		if err != nil {
+		if err := ms.insertText(memoryID, text, importance, category); err != nil {
 			return "", fmt.Errorf("failed to remember: %w", err)
 		}
 	}
@@ -354,16 +369,21 @@ func (ms *MemoryStore) RecallOpts(query string, maxResults int, opts RecallOptio
 	}
 
 	// --- Channel A: vector (simple query, single-use binds) ---
-	vecRows, err := ms.vectorChannel(query, opts)
-	if err != nil {
-		return nil, err
+	lexical := opts.Lexical && ms.lexicalMode != "off"
+	vecRows, vectorErr := ms.vectorChannel(query, opts)
+	if vectorErr != nil && (!lexical || !ms.missingModel(vectorErr)) {
+		return nil, vectorErr
 	}
 
 	// --- Channel B: lexical (tokenized INSTR, single-use binds) ---
-	lexRows := []lexHit{}
-	if opts.Lexical && ms.lexicalMode != "off" {
+	var lexRows []lexHit
+	if lexical {
+		var err error
 		lexRows, err = ms.lexicalChannel(query, opts)
 		if err != nil {
+			if vectorErr != nil {
+				return nil, fmt.Errorf("lexical fallback failed: %w", err)
+			}
 			logger.WarnCF("oracle", "Lexical channel failed, continuing with vector only", map[string]interface{}{"error": err.Error()})
 		}
 	}
@@ -394,10 +414,11 @@ func (ms *MemoryStore) RecallOpts(query string, maxResults int, opts RecallOptio
 	}
 	if len(extraIDs) > 0 {
 		extra, err := ms.detailsForIDs(extraIDs, opts)
-		if err == nil {
-			for id, res := range extra {
-				details[id] = res
-			}
+		if err != nil && vectorErr != nil {
+			return nil, fmt.Errorf("lexical fallback details failed: %w", err)
+		}
+		for id, res := range extra {
+			details[id] = res
 		}
 	}
 
@@ -526,22 +547,21 @@ func (ms *MemoryStore) lexicalChannel(query string, opts RecallOptions) ([]lexHi
 	}
 	args := []interface{}{ms.agentID}
 	filterSQL, args := appendRecallFilters(args, opts)
-	preds := make([]string, 0, len(tokens))
 	scores := make([]string, 0, len(tokens))
 	for _, tok := range tokens {
 		b := len(args) + 1
-		preds = append(preds, fmt.Sprintf("INSTR(LOWER(content), LOWER(:%d)) > 0", b))
 		scores = append(scores, fmt.Sprintf("INSTR(LOWER(content), LOWER(:%d))", b))
 		args = append(args, tok)
 	}
-	limit := 100
 	sqlQuery := fmt.Sprintf(`
-		SELECT memory_id, (%s) AS score
-		FROM PICO_MEMORIES
-		WHERE agent_id = :1%s AND (%s)
-		ORDER BY score DESC
-		FETCH FIRST %d ROWS ONLY`,
-		strings.Join(scores, " + "), filterSQL, strings.Join(preds, " OR "), limit)
+		WITH candidates AS (
+			SELECT memory_id, content FROM PICO_MEMORIES WHERE agent_id = :1%s
+		)
+		SELECT memory_id, score FROM (
+			SELECT memory_id, (%s) AS score FROM candidates
+		)
+		WHERE score > 0 ORDER BY score DESC
+		FETCH FIRST 100 ROWS ONLY`, filterSQL, strings.Join(scores, " + "))
 	rows, err := ms.db.Query(sqlQuery, args...)
 	if err != nil {
 		return nil, err
