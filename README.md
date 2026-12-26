@@ -229,6 +229,53 @@ That's it. Use interactive mode when you want an ongoing local session.
 
 ---
 
+## Browser UI (`webui/`)
+
+The SvelteKit chat UI + Go bridge live in [`webui/`](webui/): stream reasoning events, tool-call cards, a memory drawer backed by Oracle AI Vector Search, and a session sidebar. It talks to the gateway's web channel and owns no data of its own.
+
+![Login](webui/docs/screenshots/01-login.png)
+
+**One command — the full stack (Oracle Free + ONNX embeddings + OCI GenAI proxy + gateway + UI):**
+
+```bash
+# Build picooraclaw and create ~/.picooraclaw/config.json first.
+make build && ./build/picooraclaw onboard
+
+cd webui
+ORACLE_PWD='choose-a-strong-password' ./scripts/stack.sh up
+```
+
+Open **http://localhost:3000** and log in with the password `stack.sh up` prints (set `WEBUI_PASSWORD` to choose your own). `stack.sh` is idempotent; subsequent `up` calls only start what's missing.
+
+```bash
+cd webui
+./scripts/stack.sh status   # health-probe each service
+./scripts/stack.sh logs     # tail .run/logs/*.log
+./scripts/stack.sh down     # stop webui + gateway + proxy (Oracle stays up)
+```
+
+Useful knobs: `WEBUI_PORT=8080`, `WEBUI_PASSWORD=...`, `PICOORACLAW_DIR=...`, `SKIP_ORACLE=1` (file-based memory), `SKIP_PROXY=1` (bring your own LLM). Pure Docker without a host build: `cd webui && cp .env.example .env && docker compose up -d`.
+
+**Build and test from the repo root:**
+
+```bash
+make build-webui    # SvelteKit bundle + Go bridge → webui/bin/picooraclaw-webui
+make test-webui     # webui Go + frontend unit tests
+make check-webui    # vet + tests + svelte-check
+```
+
+**Run from source (hot reload):**
+
+```bash
+cd webui
+go run ./cmd/picooraclaw-webui --picooraclaw-url http://127.0.0.1:8090 --listen :3000 --password demo
+cd web && npm install && npm run dev   # separate terminal → http://localhost:5173
+```
+
+Full details, architecture and the dogfood checklist: [`webui/README.md`](webui/README.md) and [`webui/docs/TESTING.md`](webui/docs/TESTING.md).
+
+---
+
 ## Deploy to Oracle Cloud (One-Click)
 
 Deploy a fully configured PicoOraClaw instance on OCI with Oracle AI Database, Ollama, and the gateway (all automated).
@@ -999,7 +1046,7 @@ docker compose run --rm picooraclaw-agent -m "What is 2+2?"
 - **Live transcript audit log** — every conversation is persisted and semantically searchable (`recall --scope transcripts`)
 - **Self-querying brain** — `digest` / `oracle-inspect analytics` summarize what the agent actually did
 - **Single-file web UI** — served by the web channel at `/`: chat with live tool chips, memory search, sessions, dashboard
-- **Browser UI (`webui/`)** — SvelteKit chat UI + Go bridge (stream reasoning, tool-call cards, memory drawer, sessions) over the web channel, with `webui/scripts/stack.sh` for the full Oracle + gateway + UI stack
+- **Browser UI (`webui/`)** — SvelteKit chat UI + Go bridge (stream reasoning, tool-call cards, memory drawer, sessions) over the web channel; one-command full stack via `webui/scripts/stack.sh` — see [Browser UI](#browser-ui-webui)
 - **Proactive agent** — config-gated morning brief + end-of-day summary cron jobs
 - **Voice** — `agent --voice <file>` / `--voice-record` (Groq STT), optional system-TTS speak-back
 - Chat channels: Telegram, WhatsApp, Feishu, Discord, MaixCam, QQ, DingTalk, Slack, LINE, OneBot, Web
