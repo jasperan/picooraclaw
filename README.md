@@ -233,7 +233,13 @@ That's it. Use interactive mode when you want an ongoing local session.
 
 The SvelteKit chat UI + Go bridge live in [`webui/`](webui/): stream reasoning events, tool-call cards, a memory drawer backed by Oracle AI Vector Search, and a session sidebar. It talks to the gateway's web channel and owns no data of its own.
 
-![Login](webui/docs/screenshots/01-login.png)
+| Login | Welcome |
+|---|---|
+| ![Split-screen login with the picooraclaw mark and a single password field.](webui/docs/screenshots/01-login.png) | ![Empty chat state with three suggestion tiles for explore, analyze, and plan flows.](webui/docs/screenshots/02-welcome.png) |
+
+| Conversation | Memory drawer | Mobile |
+|---|---|---|
+| ![User message in the feed asking picooraclaw to summarize an Oracle vector index migration.](webui/docs/screenshots/03-chat.png) | ![Right-side memory drawer with semantic search over Oracle AI Vector Search.](webui/docs/screenshots/04-memory.png) | ![390px mobile viewport with collapsed sidebar and hamburger trigger.](webui/docs/screenshots/05-mobile.png) |
 
 **One command — the full stack (Oracle Free + ONNX embeddings + OCI GenAI proxy + gateway + UI):**
 
