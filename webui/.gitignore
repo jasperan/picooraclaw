@@ -1,0 +1,90 @@
+# Agent/skill local dirs (never commit)
+.agents/
+.claude/
+.crush/
+.openhands/
+.serena/
+.omc/
+.superpowers/
+
+# Build artifacts
+bin/
+build/
+dist/
+out/
+*.exe
+
+# Synced SvelteKit build (produced by `make sync-static`)
+cmd/picooraclaw-webui/static/*
+!cmd/picooraclaw-webui/static/.gitkeep
+
+# Go
+*.test
+*.out
+coverage.*
+vendor/
+
+# Node / SvelteKit
+node_modules/
+.svelte-kit/
+.vite/
+.DS_Store
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Playwright
+test-results/
+playwright-report/
+playwright/.cache/
+.playwright-mcp/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.key
+*credentials*
+*secret*
+
+# Dogfood evidence (local only)
+docs/dogfood/
+dogfood-output/
+
+# stack.sh runtime (logs, pidfiles, bootstrap markers)
+.run/
+
+# Planning (local only)
+docs/plans/
+task_plan.md
+findings.md
+progress.md
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*~
+
+# OS
+Thumbs.db
+
+# Agent conversation / runtime state (never tracked)
+.omc/sessions/
+.omc/state/
+.omc/prd.json
+.omc/progress.txt
+.omc/project-memory.json
+.omc/notepad.md
+.omx/logs/
+.omx/state/
+.omx/metrics.json
+.omx/context/
+.omx/plans/
+.pi/goals/
+.pi/subagents/
+.claude/settings.local.json
+.claude/launch.json
+.codex
