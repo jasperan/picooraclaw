@@ -8,7 +8,7 @@
 #   scripts/stack.sh logs       # tail all service logs
 #
 # Env overrides (all optional):
-#   PICOORACLAW_DIR     path to picooraclaw checkout       (default: ../picooraclaw next to this repo)
+#   PICOORACLAW_DIR     path to the picooraclaw repo      (default: this repo root, one level up from webui/)
 #   ORACLE_PWD          system + picooraclaw password      (REQUIRED; no default, pick a strong one)
 #   ORACLE_CONTAINER    container name to manage           (default: oracle-free, matches setup-oracle.sh)
 #   ORACLE_KEEP         keep Oracle running on `down`      (default: 1)
@@ -31,7 +31,7 @@ set -euo pipefail
 
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 WEBUI_DIR="$(cd -- "${HERE}/.." && pwd)"
-PICOORACLAW_DIR="${PICOORACLAW_DIR:-$(cd -- "${WEBUI_DIR}/../picooraclaw" 2>/dev/null && pwd || true)}"
+PICOORACLAW_DIR="${PICOORACLAW_DIR:-$(cd -- "${WEBUI_DIR}/.." && pwd)}"
 RUN_DIR="${WEBUI_DIR}/.run"
 LOG_DIR="${RUN_DIR}/logs"
 mkdir -p "${RUN_DIR}" "${LOG_DIR}"
@@ -84,7 +84,7 @@ alive() { local p="${1:-}"; [[ -n "${p}" ]] && kill -0 "${p}" 2>/dev/null; }
 
 require_picooraclaw_dir() {
   if [[ -z "${PICOORACLAW_DIR:-}" || ! -d "${PICOORACLAW_DIR}" ]]; then
-    err "picooraclaw checkout not found. Set PICOORACLAW_DIR or place picooraclaw alongside this repo."
+    err "picooraclaw checkout not found. Set PICOORACLAW_DIR."
     exit 1
   fi
 }
@@ -446,7 +446,7 @@ cmd_down() {
   done
   # Patterns are kept tight to the actual daemon argv (so they don't match
   # bash wrappers / shell tools whose cmdlines happen to contain the script
-  # path "picooraclaw-webui/scripts/stack.sh"). The trailing space is load-bearing.
+  # path "webui/scripts/stack.sh"). The trailing space is load-bearing.
   pkill -f 'bin/picooraclaw-webui ' 2>/dev/null || true
   pkill -f 'build/picooraclaw gateway' 2>/dev/null || true
   pkill -f 'python3 proxy.py' 2>/dev/null || true

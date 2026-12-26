@@ -1,4 +1,4 @@
-# picooraclaw-webui
+# picooraclaw-webui (webui/)
 Browser UI for picooraclaw: a Go HTTP+WebSocket bridge (`cmd/`, `internal/`) serving an embedded SvelteKit (Svelte 5) SPA (`web/`).
 Go tests and lint: `go vet ./... && go test -race -count=1 ./...`.
 Web tests and lint: `cd web && npm run check && npm test`.

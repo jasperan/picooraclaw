@@ -1,4 +1,4 @@
-module github.com/jasperan/picooraclaw-webui
+module github.com/jasperan/picooraclaw/webui
 
 go 1.24.2
 

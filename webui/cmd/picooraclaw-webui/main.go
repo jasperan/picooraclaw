@@ -12,11 +12,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jasperan/picooraclaw-webui/internal/auth"
-	"github.com/jasperan/picooraclaw-webui/internal/bridge"
-	"github.com/jasperan/picooraclaw-webui/internal/config"
-	"github.com/jasperan/picooraclaw-webui/internal/server"
-	"github.com/jasperan/picooraclaw-webui/internal/ws"
+	"github.com/jasperan/picooraclaw/webui/internal/auth"
+	"github.com/jasperan/picooraclaw/webui/internal/bridge"
+	"github.com/jasperan/picooraclaw/webui/internal/config"
+	"github.com/jasperan/picooraclaw/webui/internal/server"
+	"github.com/jasperan/picooraclaw/webui/internal/ws"
 )
 
 func isLoopbackListen(addr string) bool {

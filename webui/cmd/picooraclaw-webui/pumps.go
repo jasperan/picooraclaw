@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jasperan/picooraclaw-webui/internal/bridge"
-	"github.com/jasperan/picooraclaw-webui/internal/ws"
+	"github.com/jasperan/picooraclaw/webui/internal/bridge"
+	"github.com/jasperan/picooraclaw/webui/internal/ws"
 )
 
 const pumpIdleTimeout = 2 * time.Minute

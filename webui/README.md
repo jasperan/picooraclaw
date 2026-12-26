@@ -24,16 +24,15 @@ A quick tour of the interface (zinc-950 base, single amber accent, Geist through
 
 ## Quickstart
 
-Prereqs: Docker (rootless or `sudo`), Go 1.24+, Python 3.10+, an `~/.oci/config` profile (the agent uses OCI Generative AI by default), and a sibling [picooraclaw](https://github.com/jasperan/picooraclaw) checkout.
+Prereqs: Docker (rootless or `sudo`), Go 1.24+, Python 3.10+, and an `~/.oci/config` profile (the agent uses OCI Generative AI by default). The web UI lives in `webui/` inside the [picooraclaw](https://github.com/jasperan/picooraclaw) repo.
 
 ```bash
-# Place the two repos side-by-side and build picooraclaw once.
 git clone https://github.com/jasperan/picooraclaw
-git clone https://github.com/jasperan/picooraclaw-webui
-(cd picooraclaw && make build && ./build/picooraclaw onboard)
+cd picooraclaw
+make build && ./build/picooraclaw onboard
 
 # Boot the whole stack with one command.
-cd picooraclaw-webui
+cd webui
 ORACLE_PWD='choose-a-strong-password' ./scripts/stack.sh up
 ```
 
@@ -82,7 +81,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-This pulls a pre-built `picooraclaw` image rather than building from a sibling checkout. Edit `.env` to override `ORACLE_PWD`, `WEBUI_PORT`, or `ORACLE_PORT`.
+This pulls a pre-built `picooraclaw` image rather than building from the local checkout. Edit `.env` to override `ORACLE_PWD`, `WEBUI_PORT`, or `ORACLE_PORT`.
 
 ## Development
 

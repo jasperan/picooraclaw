@@ -12,8 +12,8 @@ import (
 
 	"nhooyr.io/websocket"
 
-	"github.com/jasperan/picooraclaw-webui/internal/auth"
-	"github.com/jasperan/picooraclaw-webui/internal/ws"
+	"github.com/jasperan/picooraclaw/webui/internal/auth"
+	"github.com/jasperan/picooraclaw/webui/internal/ws"
 )
 
 func TestE2E_WSSubscribeSendAndReceive(t *testing.T) {

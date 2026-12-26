@@ -971,6 +971,8 @@ make install        # Build + install to ~/.local/bin
 make test           # go test ./...
 make fmt            # go fmt ./...
 make vet            # go vet ./...
+make build-webui    # build the browser UI (webui/)
+make test-webui     # webui Go + frontend tests
 ```
 
 ## Docker Compose
@@ -997,6 +999,7 @@ docker compose run --rm picooraclaw-agent -m "What is 2+2?"
 - **Live transcript audit log** — every conversation is persisted and semantically searchable (`recall --scope transcripts`)
 - **Self-querying brain** — `digest` / `oracle-inspect analytics` summarize what the agent actually did
 - **Single-file web UI** — served by the web channel at `/`: chat with live tool chips, memory search, sessions, dashboard
+- **Browser UI (`webui/`)** — SvelteKit chat UI + Go bridge (stream reasoning, tool-call cards, memory drawer, sessions) over the web channel, with `webui/scripts/stack.sh` for the full Oracle + gateway + UI stack
 - **Proactive agent** — config-gated morning brief + end-of-day summary cron jobs
 - **Voice** — `agent --voice <file>` / `--voice-record` (Groq STT), optional system-TTS speak-back
 - Chat channels: Telegram, WhatsApp, Feishu, Discord, MaixCam, QQ, DingTalk, Slack, LINE, OneBot, Web

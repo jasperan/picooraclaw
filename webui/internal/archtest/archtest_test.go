@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	modulePath = "github.com/jasperan/picooraclaw-webui"
+	modulePath = "github.com/jasperan/picooraclaw/webui"
 	websocket  = "nhooyr.io/websocket"
 )
 

@@ -10,8 +10,8 @@ import (
 
 	"nhooyr.io/websocket"
 
-	"github.com/jasperan/picooraclaw-webui/internal/auth"
-	"github.com/jasperan/picooraclaw-webui/internal/ws"
+	"github.com/jasperan/picooraclaw/webui/internal/auth"
+	"github.com/jasperan/picooraclaw/webui/internal/ws"
 )
 
 // The SPA fallback owns "/" and every unregistered path, but never an API or WebSocket route.

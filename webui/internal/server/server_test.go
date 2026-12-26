@@ -10,9 +10,9 @@ import (
 
 	"nhooyr.io/websocket"
 
-	"github.com/jasperan/picooraclaw-webui/internal/auth"
-	"github.com/jasperan/picooraclaw-webui/internal/bridge"
-	"github.com/jasperan/picooraclaw-webui/internal/ws"
+	"github.com/jasperan/picooraclaw/webui/internal/auth"
+	"github.com/jasperan/picooraclaw/webui/internal/bridge"
+	"github.com/jasperan/picooraclaw/webui/internal/ws"
 )
 
 // mustClient builds a bridge.Client for tests, failing fast on a bad base URL.
