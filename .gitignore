@@ -94,10 +94,10 @@ Thumbs.db
 *.swo
 
 # Claude Code project instructions (local only)
-CLAUDE.md
+/CLAUDE.md
 
 # Removed upstream template; Oracle settings live in config.json / PICO_ORACLE_* env
-.env.example
+/.env.example
 .serena/project.yml
 
 # Python bytecode (oci-genai proxy)
@@ -147,3 +147,8 @@ remotion/out/
 .omo/
 .ckg/
 .smart_goal_state.json
+
+# --- webui (nested module, own .gitignore also applies) ---
+webui/.run/
+webui/web/test-results/
+webui/web/playwright-report/

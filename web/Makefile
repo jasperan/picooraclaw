@@ -4,12 +4,15 @@
 # Go variables
 GO?=go
 WEB_GO?=$(GO)
+# pnpm is not installed globally on every dev box; corepack ships with Node and pins
+# the version from package.json ("packageManager": "pnpm@10.33.0").
+PNPM?=corepack pnpm
 CGO_ENABLED?=0
 GO_BUILD_TAGS?=goolm,stdjson
 GOFLAGS?=-v -tags $(GO_BUILD_TAGS)
 GOCACHE?=$(abspath ../.cache/go-build)
 GOMODCACHE?=$(abspath ../.cache/go-mod)
-GOTOOLCHAIN?=local
+GOTOOLCHAIN?=auto
 export CGO_ENABLED
 export GOCACHE
 export GOMODCACHE
@@ -128,7 +131,7 @@ dev: build-dev-picoclaw
 
 # Start frontend dev server (Vite, with proxy to backend)
 dev-frontend:
-	cd $(FRONTEND_DIR) && pnpm dev
+	cd $(FRONTEND_DIR) && $(PNPM) dev
 
 # Start backend dev server
 dev-backend:
@@ -164,7 +167,7 @@ endif
 
 build-frontend:
 ifeq ($(OS),Windows_NT)
-	@$(POWERSHELL) "if ((-not (Test-Path -LiteralPath '$(FRONTEND_DIR)/node_modules')) -or (-not (Test-Path -LiteralPath '$(FRONTEND_DIR)/node_modules/.bin/tsc')) -or (-not (Test-Path -LiteralPath '$(FRONTEND_INSTALL_STAMP)')) -or ((Get-Content -LiteralPath '$(FRONTEND_INSTALL_STAMP)' -Raw).Trim() -ne (((Get-FileHash -LiteralPath '$(FRONTEND_DIR)/package.json' -Algorithm SHA256).Hash + ':' + (Get-FileHash -LiteralPath '$(FRONTEND_DIR)/pnpm-lock.yaml' -Algorithm SHA256).Hash)))) { Write-Host 'Installing frontend dependencies...'; Push-Location '$(FRONTEND_DIR)'; try { pnpm install --frozen-lockfile } finally { Pop-Location }; Set-Content -LiteralPath '$(FRONTEND_INSTALL_STAMP)' -Value (((Get-FileHash -LiteralPath '$(FRONTEND_DIR)/package.json' -Algorithm SHA256).Hash + ':' + (Get-FileHash -LiteralPath '$(FRONTEND_DIR)/pnpm-lock.yaml' -Algorithm SHA256).Hash)) -NoNewline }"
+	@$(POWERSHELL) "if ((-not (Test-Path -LiteralPath '$(FRONTEND_DIR)/node_modules')) -or (-not (Test-Path -LiteralPath '$(FRONTEND_DIR)/node_modules/.bin/tsc')) -or (-not (Test-Path -LiteralPath '$(FRONTEND_INSTALL_STAMP)')) -or ((Get-Content -LiteralPath '$(FRONTEND_INSTALL_STAMP)' -Raw).Trim() -ne (((Get-FileHash -LiteralPath '$(FRONTEND_DIR)/package.json' -Algorithm SHA256).Hash + ':' + (Get-FileHash -LiteralPath '$(FRONTEND_DIR)/pnpm-lock.yaml' -Algorithm SHA256).Hash)))) { Write-Host 'Installing frontend dependencies...'; Push-Location '$(FRONTEND_DIR)'; try { $(PNPM) install --frozen-lockfile } finally { Pop-Location }; Set-Content -LiteralPath '$(FRONTEND_INSTALL_STAMP)' -Value (((Get-FileHash -LiteralPath '$(FRONTEND_DIR)/package.json' -Algorithm SHA256).Hash + ':' + (Get-FileHash -LiteralPath '$(FRONTEND_DIR)/pnpm-lock.yaml' -Algorithm SHA256).Hash)) -NoNewline }"
 else
 	@expected_stamp="$$(cat $(FRONTEND_DIR)/package.json $(FRONTEND_DIR)/pnpm-lock.yaml | cksum | awk '{print $$1 ":" $$2}')"; \
 	if [ ! -d $(FRONTEND_DIR)/node_modules ] || \
@@ -172,12 +175,12 @@ else
 		[ ! -f $(FRONTEND_INSTALL_STAMP) ] || \
 		[ "$$(cat $(FRONTEND_INSTALL_STAMP) 2>/dev/null)" != "$$expected_stamp" ]; then \
 		echo "Installing frontend dependencies..."; \
-		(cd $(FRONTEND_DIR) && CI=true pnpm install --frozen-lockfile) && \
+		(cd $(FRONTEND_DIR) && CI=true $(PNPM) install --frozen-lockfile) && \
 		printf '%s\n' "$$expected_stamp" > $(FRONTEND_INSTALL_STAMP); \
 	fi
 endif
 	@echo "Building frontend..."
-	@cd $(FRONTEND_DIR) && pnpm build:backend
+	@cd $(FRONTEND_DIR) && $(PNPM) build:backend
 
 build-dev-picoclaw:
 	@echo "Building picoclaw for launcher development..."
@@ -191,12 +194,12 @@ endif
 # Run all tests
 test:
 	cd $(BACKEND_DIR) && ${WEB_GO} test ./...
-	cd $(FRONTEND_DIR) && pnpm lint
+	cd $(FRONTEND_DIR) && $(PNPM) lint
 
 # Lint and format
 lint:
 	cd $(BACKEND_DIR) && ${WEB_GO} vet ./...
-	cd $(FRONTEND_DIR) && pnpm check
+	cd $(FRONTEND_DIR) && $(PNPM) check
 
 # Clean build artifacts
 clean:

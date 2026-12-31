@@ -39,7 +39,7 @@ GO_BUILD_TAGS?=goolm,stdjson
 GOFLAGS?=-v -tags $(GO_BUILD_TAGS)
 GOCACHE?=$(CURDIR)/.cache/go-build
 GOMODCACHE?=$(CURDIR)/.cache/go-mod
-GOTOOLCHAIN?=local
+GOTOOLCHAIN?=auto
 export CGO_ENABLED
 export GOCACHE
 export GOMODCACHE
@@ -235,6 +235,21 @@ endif
 
 build-launcher-frontend:
 	@$(MAKE) -C web build-frontend
+
+## build-webui: Build the browser UI (webui/ SvelteKit frontend + Go bridge)
+# webui is its own Go module (go 1.24.2): drop this Makefile's CGO_ENABLED=0, goolm tags
+# and GOTOOLCHAIN=local, which belong to the root binary (and break `-race` in webui's tests).
+WEBUI_ENV=env -u CGO_ENABLED -u GOFLAGS -u GOTOOLCHAIN
+build-webui:
+	@$(WEBUI_ENV) $(MAKE) -C webui build
+
+## test-webui: Run the webui Go and frontend test suites
+test-webui:
+	@$(WEBUI_ENV) $(MAKE) -C webui test test-web
+
+## check-webui: Vet + unit-test the webui, including the SvelteKit type check
+check-webui:
+	@$(WEBUI_ENV) $(MAKE) -C webui check
 
 ## build-whatsapp-native: Build with WhatsApp native (whatsmeow) support; larger binary
 build-whatsapp-native: generate
