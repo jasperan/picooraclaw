@@ -267,15 +267,24 @@ func (ms *MemoryStore) GetMemoryContext() string {
 	return fmt.Sprintf("# Memory\n\n%s", sb.String())
 }
 
-// A missing optional ONNX model must not disable text storage. Other SQL errors
-// (including a bad column or missing table) still belong to the caller.
-func (ms *MemoryStore) missingModel(err error) bool {
-	if err == nil || ms.modelName == "" || ms.embedding.Mode() != "onnx" {
+// IsMissingModelError reports whether err says the configured ONNX embedding
+// model is unavailable in the database.
+func IsMissingModelError(err error, modelName string) bool {
+	if err == nil || modelName == "" {
 		return false
 	}
 	msg := strings.ToUpper(err.Error())
 	return strings.Contains(msg, "ORA-40284:") ||
-		(strings.Contains(msg, "ORA-00904:") && strings.Contains(msg, `"`+strings.ToUpper(ms.modelName)+`"`))
+		(strings.Contains(msg, "ORA-00904:") && strings.Contains(msg, `"`+strings.ToUpper(modelName)+`"`))
+}
+
+// A missing optional ONNX model must not disable text storage. Other SQL errors
+// (including a bad column or missing table) still belong to the caller.
+func (ms *MemoryStore) missingModel(err error) bool {
+	if ms.modelName == "" || ms.embedding == nil || ms.embedding.Mode() != "onnx" {
+		return false
+	}
+	return IsMissingModelError(err, ms.modelName)
 }
 
 func (ms *MemoryStore) insertText(id, text string, importance float64, category string) error {
@@ -538,7 +547,7 @@ func appendRecallFilters(args []interface{}, opts RecallOptions) (string, []inte
 // lexicalChannel returns the top-N lexical matches by INSTR score
 // (single-use binds; ids only, scores computed in SQL).
 func (ms *MemoryStore) lexicalChannel(query string, opts RecallOptions) ([]lexHit, error) {
-	tokens := lexicalTokens(query)
+	tokens := LexicalTokens(query)
 	if len(tokens) == 0 {
 		return nil, nil
 	}
@@ -745,10 +754,10 @@ func decayScore(rrf, maxRRF, importance float64, accessCount int, created, acces
 	return rrfNorm * quality
 }
 
-// lexicalTokens splits a query into lowercase search tokens, keeping the full
+// LexicalTokens splits a query into lowercase search tokens, keeping the full
 // trimmed phrase first (so exact-string lookups like "ORA-30081" match) and
 // dropping stopwords and single characters.
-func lexicalTokens(query string) []string {
+func LexicalTokens(query string) []string {
 	var out []string
 	phrase := strings.ToLower(strings.TrimSpace(query))
 	if phrase != "" {

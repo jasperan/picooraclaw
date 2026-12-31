@@ -445,6 +445,27 @@ func TestMemoryStore_RememberAPIEmbeddingPaths(t *testing.T) {
 	}
 }
 
+func TestIsMissingModelError(t *testing.T) {
+	cases := []struct {
+		name      string
+		err       error
+		modelName string
+		want      bool
+	}{
+		{"nil error", nil, "MODEL", false},
+		{"no model configured", errors.New("ORA-40284: model does not exist"), "", false},
+		{"missing model code", errors.New("ORA-40284: model does not exist"), "MODEL", true},
+		{"invalid identifier for model", errors.New(`ORA-00904: "MODEL": invalid identifier`), "MODEL", true},
+		{"invalid identifier for other column", errors.New(`ORA-00904: "OTHER": invalid identifier`), "MODEL", false},
+		{"unrelated error", errors.New("ORA-00942: table or view does not exist"), "MODEL", false},
+	}
+	for _, tc := range cases {
+		if got := IsMissingModelError(tc.err, tc.modelName); got != tc.want {
+			t.Errorf("%s: IsMissingModelError(%v, %q) = %v, want %v", tc.name, tc.err, tc.modelName, got, tc.want)
+		}
+	}
+}
+
 func TestMemoryStore_ModelUnavailable(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	if err != nil {

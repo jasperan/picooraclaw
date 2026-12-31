@@ -225,7 +225,7 @@ func (gs *CodeGraphStore) SearchNL(repo, query string, limit int) ([]CodeSearchH
 
 	// Lexical channel: tokenized INSTR over name/summary/path.
 	var lexRows *sql.Rows
-	tokens := lexicalTokens(query)
+	tokens := LexicalTokens(query)
 	if len(tokens) > 0 {
 		preds := make([]string, 0, len(tokens))
 		args := []interface{}{gs.agentID, repo}

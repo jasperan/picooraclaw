@@ -1118,9 +1118,6 @@ func inspectOverview(db *sql.DB, agentID string) {
 func inspectMemories(db *sql.DB, agentID string, limit int, searchQuery string, oracleCfg *config.OracleDBConfig) {
 	fmt.Println()
 	if searchQuery != "" {
-		fmt.Printf("  Semantic Search: \"%s\"\n", searchQuery)
-		fmt.Println("  ─────────────────────────────────────────────────────────")
-
 		sqlQuery := fmt.Sprintf(`
 			SELECT memory_id, content, importance, category,
 			       ROUND(1 - VECTOR_DISTANCE(embedding,
@@ -1136,10 +1133,18 @@ func inspectMemories(db *sql.DB, agentID string, limit int, searchQuery string, 
 
 		rows, err := db.Query(sqlQuery, searchQuery, agentID, searchQuery, limit)
 		if err != nil {
+			if oracledb.IsMissingModelError(err, oracleCfg.ONNXModel) {
+				inspectMemoriesLexical(db, agentID, limit, searchQuery)
+				return
+			}
+			fmt.Printf("  Semantic Search: \"%s\"\n", searchQuery)
+			fmt.Println("  ─────────────────────────────────────────────────────────")
 			fmt.Printf("  Search error: %v\n", err)
 			return
 		}
 		defer rows.Close()
+		fmt.Printf("  Semantic Search: \"%s\"\n", searchQuery)
+		fmt.Println("  ─────────────────────────────────────────────────────────")
 
 		hasRows := false
 		for rows.Next() {
@@ -1215,6 +1220,78 @@ func inspectMemories(db *sql.DB, agentID string, limit int, searchQuery string, 
 		}
 	}
 	fmt.Println()
+}
+
+// inspectMemoriesLexical lists memories matching query tokens when the ONNX
+// embedding model is unavailable, so text-only databases can still search.
+func inspectMemoriesLexical(db *sql.DB, agentID string, limit int, searchQuery string) {
+	tokens := oracledb.LexicalTokens(searchQuery)
+	if len(tokens) > 6 {
+		tokens = tokens[:6]
+	}
+	fmt.Printf("  Keyword Search (embedding model unavailable): %q\n", searchQuery)
+	fmt.Println("  ─────────────────────────────────────────────────────────")
+	if len(tokens) == 0 {
+		fmt.Println("  No matching memories found.")
+		return
+	}
+	args := []interface{}{agentID}
+	scores := make([]string, 0, len(tokens))
+	for _, tok := range tokens {
+		b := len(args) + 1
+		scores = append(scores, fmt.Sprintf("INSTR(LOWER(content), LOWER(:%d))", b))
+		args = append(args, tok)
+	}
+	limitBind := len(args) + 1
+	args = append(args, limit)
+	sqlQuery := fmt.Sprintf(`
+		WITH candidates AS (
+			SELECT memory_id, content, importance, category, created_at, access_count
+			FROM PICO_MEMORIES WHERE agent_id = :1
+		)
+		SELECT memory_id, content, importance, category,
+		       TO_CHAR(created_at, 'YYYY-MM-DD HH24:MI') AS created,
+		       access_count, score
+		FROM (
+			SELECT memory_id, content, importance, category, created_at, access_count,
+			       (%s) AS score
+			FROM candidates
+		)
+		WHERE score > 0 ORDER BY score DESC
+		FETCH FIRST :%d ROWS ONLY`, strings.Join(scores, " + "), limitBind)
+	rows, err := db.Query(sqlQuery, args...)
+	if err != nil {
+		fmt.Printf("  Search error: %v\n", err)
+		return
+	}
+	defer rows.Close()
+
+	hasRows := false
+	for rows.Next() {
+		hasRows = true
+		var memID, created string
+		var content, category sql.NullString
+		var importance float64
+		var accessCount, score int
+		if err := rows.Scan(&memID, &content, &importance, &category, &created, &accessCount, &score); err != nil {
+			continue
+		}
+		text := "(empty)"
+		if content.Valid {
+			text = content.String
+		}
+		cat := ""
+		if category.Valid && category.String != "" {
+			cat = category.String
+		}
+		fmt.Printf("\n  [score %d]  ID: %s\n", score, memID)
+		fmt.Printf("  Created: %s  Importance: %.1f  Category: %s  Accessed: %dx\n",
+			created, importance, cat, accessCount)
+		fmt.Printf("  Content: %s\n", text)
+	}
+	if !hasRows {
+		fmt.Println("  No matching memories found.")
+	}
 }
 
 // inspectSessions shows stored chat sessions.
